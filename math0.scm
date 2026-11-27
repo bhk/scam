@@ -271,7 +271,7 @@
 
   (u-norm
     (.. (findstring "-" a)
-        (if (filter "-0%" (.. (findstring "-" a) b))
+        (if (findstring "9-0" (.. 9 (findstring "-" a) b))
             (u-sub-abs a b)
             (u-add-abs a b)))))
 
