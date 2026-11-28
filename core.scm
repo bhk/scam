@@ -290,14 +290,14 @@
   &public
   ;; reduce all digits to '0' and (E|e)[-]<digit> to 'e'
   (define `a (subst 1 0 2 0 3 0 4 0 5 0 6 0 7 0 8 0 9 0
-                    "+" "-" "e" "E" "E-" "E" "E0" "e" " " "_" s))
-  ;; remove one leading "-"
-  (define `b (subst "0" "" (patsubst "-%" "%" a)))
-  ;; after removing '.' and 'e', there should be nothing left
-  (define `c (patsubst ".%" "%" (patsubst "%e" "%" b)))
+                    "+" "-" "e" "E" "E-" "E" "E0" "e0" " " "_" s))
+  ;; use 9 to mark end and any +/i separator
+  (define `c (subst "i9" "9i" "0-" "90" "9-" 9 (.. 9 a 9)))
+  ;; remove E and then "." at end (or at separator)
+  (define `valid (filter "99 99i 999i" (subst 0 "" "e9" 9 ".9" 9 c)))
 
-  (if (filter "0% 1% 2% 3% 4% 5% 6% 7% 8% 9%" (subst "-" "" s))
-      (if c "" s)))
+  (if (filter "0% 1% 2% 3% 4% 5% 6% 7% 8% 9%" (subst "-" nil s))
+      (if valid s)))
 
 
 ;; Return non-nil if N is safe to pass to WORD or WORDLIST.  This means it
