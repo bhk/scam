@@ -22,6 +22,19 @@
   (repeat-words 0 len))
 
 
+(define `(place-zeros pod)
+  (u-zeros (0- pod)))
+
+
+;; Conver POD to count of digits after the decimal place, assuming
+;; the result is >= 0.1.
+;;
+(define (pod-to-count pod)
+  (>>1 (if (pod.is-place? pod)
+           (place-zeros pod)
+           (nzeros pod))))
+
+
 ;; Return first N digits of C, rounded to NEAREST unit in the last digit, or
 ;; NIL if there are not enough digits in C to determine the rounding at N.
 ;;
@@ -430,9 +443,9 @@
 (define (f-ln fx pod)
   &public
   (define `count
-    (if (pod-is-place? pod)
-        ;; POD = place: U value (negative => left of decimal; non-negative => right)
-        (u-zeros pod)
+    (if (pod.is-place? pod)
+        ;; NUPLACE = negative exponent (negative => left of decimal)
+        (place-zeros pod)
         ;; POD = decimal number of digits.
         (adjust-digit-count (nzeros pod) (log-size-x (fp.xpo fx) (fp.uf fx)))))
 
@@ -451,10 +464,10 @@
   ;; with precision as given by POD.  A-PLACE and B-PLACE given the place of
   ;; the most significant digit in A and B.
   (define `(div-count a-place b-place)
-    (if (pod-is-place? pod)
+    (if (pod.is-place? pod)
         ;; POD = place: U value (negative => left of decimal; non-negative => right)
         (adjust-digit-count
-         (adjust-digit-count (._. "0 0" (u-zeros pod)) (0- a-place))
+         (adjust-digit-count (._. "0 0" (place-zeros pod)) (0- a-place))
          b-place)
         ;; POD = decimal number of digits
         (._. "0 " (nzeros pod))))
@@ -660,12 +673,10 @@
   (define `fia
     (f/ fx "01 + 011 0111" 0 ROUND-FLOOR))
 
+
+
   (define `out
-    (let ((count  (if (pod-is-place? pod)
-                      ;; U place (negated)
-                      (>>1 (u-zeros (u+ pod (fp2su fia))))
-                      ;; decimal number of digits
-                      (nzeros pod)))
+    (let ((count (nzeros (pod.digits-from pod (u+1 (fp2su fia)))))
           (uz (._. "0 0" u-zeros (fp.xpo fx)))
           (fx fx))
       (define `KL (._. count "0 0" (u-zeros (fp.xpo fx))))
@@ -720,15 +731,15 @@
 (define (f^ fx fy pod)
   &public
 
-  (foreach (udigits
-            ;; Compute significant digits needed.  See `Precision` in math.md.
-            (if (pod-is-place? pod)
-               ;; max exponent of result - place + 1 (POD = -PLACE, U-encode)
-                (u+ (fp2su (f* fy (u2fp (fp.xpo fx))))
-                    (if (filter "-" (fp.sign fy))
-                        (u+ U2 pod)
-                        (u+1 pod)))
-                (d2u pod)))
+  ;; exponent of result + one or two digits for more accuracy
+  (define `xpo
+    (u+ (fp2su (f* fy (u2fp (fp.xpo fx))))
+        (if (filter "-" (fp.sign fy))
+            U2
+            U1)))
+
+  ;; Compute significant digits needed.  See `Precision` in math.md.
+  (foreach (udigits (pod.udigits-from pod xpo))
 
     (define `(non-zero? f)
       (findstring 1 (word 3 f)))
@@ -777,7 +788,7 @@
 (define (u^ x y pod)
   (fp2u
    (if (and (filter "0% -0" y)
-            (filter "-0 0%" pod))
+            (filter "0 -0%" pod))
        ;; When Y>=0 and rounding place is at or right of decimal (POD is
        ;; U>=0), result will be exact, so use f-u-raise, which is faster.
        (if (filter "0 -0" y)
@@ -943,19 +954,6 @@
                         (uf-cos-small (fp2uf fx 0) count)))))
 
 
-;; Conver POD to count of digits after the decimal place, assuming
-;; the result is >= 0.1.
-;;
-(define `(pod-to-count pod)
-  (>>1 (if (pod-is-place? pod)
-           (u-zeros pod)
-           (nzeros pod))))
-
-
-(define `(pod-is-digits? pod)
-  (filter-out "0% -0%" pod))
-
-
 ;; Compute sin(FX) or cos(FX)
 ;;
 (define (f-xsin is-sin fx pod)
@@ -963,7 +961,7 @@
     (if (fp!=0? fx)
         ;; Reduce FX to the range 0...~π/4, then call xsin-small
         (xsin-reduce fx is-sin nil (pod-to-count pod)
-                     fx is-sin (pod-is-digits? pod))
+                     fx is-sin (pod.is-digits? pod))
         ;; sin(0) and cos(0) have exact answers.
         (if is-sin
             FP0
@@ -978,18 +976,12 @@
 ;;
 (define (xsin is-sin x prec)
   &public
-  (fp2d (f-xsin is-sin (d2fp x) (prec-to-pod prec))))
+  (fp2d (f-xsin is-sin (d2fp x) (pod.from-prec prec))))
 
 
 ;;----------------
 ;; arctangent
 ;;----------------
-
-
-(define `(pod+1 pod)
-  (if (pod-is-place? pod)
-      (u+1 pod)
-      (1+ pod)))
 
 
 ;; Compute atan(UFM)
@@ -1037,17 +1029,17 @@
 
        (let ((theta
               (if (f< fm FP0.42)
-                  (f-atan-tiny (fp2uf fm 0) count (pod-is-digits? pod))
+                  (f-atan-tiny (fp2uf fm 0) count (pod.is-digits? pod))
                   ;; atan(x) = π/4 - atan(a) where a = (1-x)/(x+1))
                   ;; Here we know the result will not have leading zeros, so
-                  ;; we can ignore the pod-is-digits case.
+                  ;; we can ignore the pod.is-digits case.
                   (let& ((π/4 (make-fp "0" "+" (rest (uf*0.25 (const-pi count)))))
                          (a (f/ (f-sub-m FP1 fm)
                                 (f+ fm FP1)
                                 (pod+1 pod)
                                 ROUND-NEAR)))
                     (f-sub-m π/4 (f-atan-tiny (fp2uf a 0) count nil)))))
-             (count-lz (pod-is-digits? pod))
+             (count-lz (pod.is-digits? pod))
              (flips flips) (count count))
 
          ;; Transform theta to reverse the transformations applied to X & Y.

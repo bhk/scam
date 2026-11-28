@@ -44,39 +44,65 @@
 ;; PREC and POD
 ;;--------------------------------
 
+
+(define `(pod.is-place? pod)
+  &public
+  (filter "0% -%" pod))
+
+
+(define `(pod.is-digits? pod)
+  &public
+  (filter-out "0% -%" pod))
+
+
+;; Note: will not return `-0` (u- results are normalized)
+(define `(pod.digits-from pod xpo)
+  &public
+  (if (pod.is-place? pod)
+      (u2d (u- xpo pod))
+      pod))
+
+
+(define `(pod.udigits-from pod xpo)
+  &public
+  (if (pod.is-place? pod)
+      (u- xpo pod)
+      (d2u pod)))
+
+
 ;; Validate and convert PREC (public precision specification) to POD
 ;; (internal precision specification).
 ;;
 ;;   PREC                      POD
 ;;   ---------                 -------
-;;   +N, -N, 0 =>  place   =>  -U, U      (negated sign, U-encoded)
-;;   1-9+      =>  digits  =>  1-9+       (decimal)
+;;   +N, -N, 0 =>  place   =>  +U, U      U-encoded exponent
+;;   1-9+      =>  digits  =>  1-9+       decimal significant digits
 ;;   nil       =>  digits  =>  16
 ;;   other     => invalid  =>  nil
 ;;
-(define (prec-to-pod prec)
+(define (pod.from-prec prec)
   &public
   (if (not prec)
       16
       (if (findstring prec (word 1 prec))
           (or (filter "0 -0 1 8 16" prec)
-              (foreach (u (d2u (patsubst "-%" "%" (subst "+" "-" prec))))
-                (if (not (subst 0 nil 1 nil u))
+              (foreach (u (patsubst "+0%" "0%" (d2u prec)))
+                (if (not (subst 0 nil 1 nil (patsubst "-0%" "%" u)))
                     (if (filter "-% +%" prec)
                         ;; place
-                        (.. (if (findstring "+" prec) "-") u)
+                        u
                         ;; digits
                         (if (filter "0%" prec)
-                            (prec-to-pod (patsubst "0%" "%" prec))
+                            (pod.from-prec (patsubst "0%" "%" prec))
                             prec))))))))
 
 
-;; True if POD (Place-or-Digits) contains a "place" value: the number of
-;; digits to the right of the decimal place, U-encoded.
-;;
-(define `(pod-is-place? pod)
+;; Add one digit of precision to POD
+(define `(pod+1 pod)
   &public
-  (filter "0% -0%" pod))
+  (if (pod.is-place? pod)
+      (u-1 pod)
+      (1+ pod)))
 
 
 ;;----------------------------------------------------------------
@@ -309,21 +335,17 @@
   (cond
    ((findstring 1 (fp.msd x))
     ;; return NIL if POD is NIL
-    (foreach (num-digits (if (pod-is-place? pod)
-                             (u2d (u+ (fp.xpo x) pod))
-                             pod))
+    (foreach (num-digits (pod.digits-from pod (fp.xpo x)))
       (foreach (uns-mode uns-mode)
         (if (filter "-%" num-digits)
             ;; Rounding place is to the left of EXP => 0 unless mode=CEILING
             (if (filter ROUND-CEIL uns-mode)
-                (make-fp (u-sub-m "01" pod) (fp.sign x) "01")
+                (make-fp (u+1 pod) (fp.sign x) "01")
                 FP0)
-
+            ;; num-digits 0 or greater
             (make-fp<<1 (fp.xpo x)
                         (fp.sign x)
-                        (if (filter 0 num-digits)
-                            (rest (uf-round-at 1 uns-mode (>>1 (fp.uf x))))
-                            (uf-round-at num-digits uns-mode (fp.uf x))))))))
+                        (uf-round-at num-digits uns-mode (fp.uf x)))))))
 
    ((findstring 1 (fp.uf x))
     (or 0 (f-round (f-norm x) pod mode)))
@@ -347,7 +369,7 @@
 ;;
 (define (u-zeros u)
   &public
-  (if (filter-out "-%" u)
+  (if (filter-out "-% 0" u)
       (subst 1 " 0"
              (if (findstring "10" u)
                  (tally (subst "0" " 0" u))
@@ -415,7 +437,7 @@
   (f* x x))
 
 
-;; f*~: Compute X*Y to the precision given by POD (see prec-to-pod).
+;; f*~: Compute X*Y to the precision given by POD (see pod.from-prec).
 ;; Called via (prec-op "mulp" ...)
 ;;
 ;; X & Y must be normalized (no leading zeros in UF).
@@ -427,10 +449,7 @@
    ;; Add one to `exp` because the product might round up to the next place,
    ;; so uf-round-at shifts the fraction (divides it by 10).
    (foreach (exp (u+ (fp.xpo x) (fp.xpo y)))
-     (foreach (digits (if (pod-is-place? pod)
-                          (u2d (u+ exp pod))
-                          pod))
-
+     (foreach (digits (pod.digits-from pod exp))
        (define `(digits-from f)
          (._. (wordlist 1 2 (fp.uf f))
               (wordlist 1 digits (nth-rest 3 (fp.uf f)))))
@@ -454,7 +473,7 @@
 ;; Divide X by Y.
 ;;
 ;; X & Y must be normalized (no leading zeros in UF).
-;; POD = see prec-to-pod
+;; POD = see pod.from-prec
 ;; MODE = rounding mode.
 ;;
 ;; The numerical value of X/Y is given simply:
@@ -501,15 +520,12 @@
       (define `q.exp (if xlt? q.exp_ (u+1 q.exp_)))
 
       (foreach (q.exp q.exp)
-        (foreach (num-digits (if (pod-is-place? pod)
-                                 (u2d (u+ q.exp pod))
-                                 pod))
-
+        (foreach (num-digits (pod.digits-from pod q.exp))
           (if (filter "-%" num-digits)
               ;; Rounding place is to the left of Q.EXP
               ;; result = 0 unless uns-mode=AWAY
               (if (filter ROUND-AWAY uns-mode)
-                  (make-fp (u-sub-m "01" pod) q.sgn "01")
+                  (make-fp (u+1 pod) q.sgn "01")
                   FP0)
 
               ;; Non-negative num-digits

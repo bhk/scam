@@ -111,7 +111,7 @@
 ;;
 ;; NAME = suffix for constructing `uNAME` and `fNAME` functions
 ;; X, Y = decimal numbers
-;; POD = (prec-to-pod ...) output
+;; POD = (pod.from-prec ...) output
 ;; IS-CMP => pass nil values to f<NAME>, do not call convert result to decimal.
 ;;
 (define `(op-macro name x y pod is-cmp ?arg4)
@@ -239,7 +239,7 @@
 ;;
 (define `(/ x y ?p ?mode)
   &public
-  (op "/" x y (prec-to-pod p) (xlat-mode mode)))
+  (op "/" x y (pod.from-prec p) (xlat-mode mode)))
 
 
 ;; Return floor(X / Y): the largest integer less than or equal to X/Y.
@@ -254,7 +254,7 @@
 ;;
 (define `(*~ x y ?p)
   &public
-  (op "*~" x y (prec-to-pod p)))
+  (op "*~" x y (pod.from-prec p)))
 
 
 ;; Compute xʸ to the [precision given by P](#precision).
@@ -263,7 +263,7 @@
 ;;
 (define `(^ x y ?p)
   &public
-  (op "^" x y (prec-to-pod p)))
+  (op "^" x y (pod.from-prec p)))
 
 
 ;; Return the remainder of floor(X/Y).
@@ -282,7 +282,7 @@
 ;;
 (define (ln x ?p)
   &public
-  (fp2d (f-ln (d2fp x) (prec-to-pod p))))
+  (fp2d (f-ln (d2fp x) (pod.from-prec p))))
 
 
 ;; Calculate the logarithm of X to the [precision given by P](#precision).
@@ -295,7 +295,7 @@
 (define (log x ?b ?p)
   &public
   (if b
-      (op "-log" x b (prec-to-pod p))
+      (op "-log" x b (pod.from-prec p))
       (ln x p)))
 
 
@@ -303,7 +303,7 @@
 ;;
 (define (exp x ?p)
   &public
-  (u2d (fp2u (f-exp (u2fp (d2u x)) (prec-to-pod p)))))
+  (u2d (fp2u (f-exp (u2fp (d2u x)) (pod.from-prec p)))))
 
 
 ;; Return the angle between the X axis and the line from the origin to the
@@ -316,7 +316,7 @@
 ;;
 (define (atan2 y x ?p)
   &public
-  (op "-atan2" y x (prec-to-pod p)))
+  (op "-atan2" y x (pod.from-prec p)))
 
 
 ;; Return the greatest integer less than or equal to X.
@@ -354,7 +354,7 @@
 ;;
 (define (round x ?p ?mode)
   &public
-  (d-round x (if p (prec-to-pod p) 0) (xlat-mode mode)))
+  (d-round x (if p (pod.from-prec p) 0) (xlat-mode mode)))
 
 
 ;; Return 1 if X > Y, nil otherwise.
@@ -460,11 +460,9 @@
 ;;
 (define (get-pi ?p)
   &public
-  (or (foreach (pod (prec-to-pod p))
+  (or (foreach (pod (pod.from-prec p))
         (define `count
-          (if (pod-is-place? pod)
-              (u-zeros (u-add-ones pod 1))
-              (repeat-words 0 pod)))
+          (repeat-words 0 (pod.digits-from pod U1)))
 
         (or (patsubst "31%" "3.1%"
                       (u2d (smash (uf-trim-tz (const-pi count)))))
@@ -588,12 +586,12 @@
 (define (format-fixed x ?min-width ?decimals)
   &public
   (foreach (fmt (d2u (.. (or min-width 0) ":" (or decimals 0))))
-    (define `udec (word 2 (subst ":" " " fmt)))
+    (define `pod (.. "-" (word 2 (subst ":" " " fmt))))
     (if (filter ":" (subst 0 nil 1 nil fmt))
-        (f-fix (f-round (d2fp x) udec ROUND-NEAR)
+        (f-fix (f-round (d2fp x) pod ROUND-NEAR)
                min-width
                decimals
-               udec)
+               pod)
         "[INVALID_FORMAT]")))
 
 

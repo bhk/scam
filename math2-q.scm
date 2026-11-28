@@ -111,7 +111,7 @@
 ;; f-atan2, u-atan2
 
 (define `(d-atan2 x y p)
-  (fp2d (f-atan2 (FP x) (FP y) (prec-to-pod p))))
+  (fp2d (f-atan2 (FP x) (FP y) (pod.from-prec p))))
 
 (expect "NaN" (d-atan2 1 1 "X"))
 (expect 0.1 (d-atan2 0.1 1 2))    ;; no flips
@@ -122,6 +122,12 @@
 
 (expect 0.1 (u2d (u-atan2 (U 1) (U 10) 2)))
 (expect 3.04 (u2d (u-atan2 (U 1) (U -10) 3)))
+
+;; sin, cos
+
+(expect 0.8414709848078965 (xsin 1 1 nil))
+(expect 0.8415 (xsin 1 1 4))
+(expect 0.8415 (xsin 1 1 -4))
 
 ;; uf-log-pos, uf-log-neg
 
@@ -256,10 +262,10 @@
 
 ;; log
 
-(expect 0.6931 (fp2d (f-ln (FP 2) (prec-to-pod 4))))
+(expect 0.6931 (fp2d (f-ln (FP 2) (pod.from-prec 4))))
 
 (define `(d-log x b ?p)
-  (fp2d (f-log (FP x) (FP b) (prec-to-pod p))))
+  (fp2d (f-log (FP x) (FP b) (pod.from-prec p))))
 
 ;; place vs. digits
 (expect 2.322 (d-log 5 2 4))
@@ -268,7 +274,6 @@
 (expect "NaN" (d-log 5 0))
 (expect "NaN" (d-log 5 nil))
 (expect "NaN" (d-log 5 1 "x"))
-
 
 ;;--------------------------------
 ;; exp
@@ -282,7 +287,6 @@
         (uf-exp-small-round (UV 5) 16))
 (expect (UV 24596031111569)
         (uf-exp-small-round (UV 9) 14))
-
 
 ;; uf-exp-med
 
@@ -325,8 +329,8 @@
 
 ;; f-exp
 
-(expect 2.7182818 (fp2d (f-exp (FP 1) (prec-to-pod 8))))
-(expect 8 (fp2d (f-exp (FP 2.0793) (prec-to-pod 3))))
+(expect 2.7182818 (fp2d (f-exp (FP 1) (pod.from-prec 8))))
+(expect 8 (fp2d (f-exp (FP 2.0793) (pod.from-prec 3))))
 
 ;; f-u-raise
 
@@ -341,7 +345,7 @@
 ;;--------------------------------
 
 (define `(d^ x y p)
-  (fp2d (f^ (FP x) (FP y) (prec-to-pod p))))
+  (fp2d (f^ (FP x) (FP y) (pod.from-prec p))))
 
 (expect nil (f^ FP0 nil 3))
 (expect nil (f^ nil FP0 3))
@@ -370,7 +374,7 @@
 
 ;; f-u-pwr cases: Y = 0, positive  &  POD = +/-0 or negative place
 (define `(du^ x y p)
-  (u2d (u^ (U x) (U y) (prec-to-pod p))))
+  (u2d (u^ (U x) (U y) (pod.from-prec p))))
 
 (let-global ((f^ (lambda () (FP 1)))
              (f-u-raise (lambda () (FP 2))))

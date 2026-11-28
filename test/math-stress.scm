@@ -97,7 +97,7 @@
 ;; Obtain values prior to final rounding operation.
 ;;
 (define `(round-to prec expr)
-  (let-global ((result-pod (prec-to-pod prec)))
+  (let-global ((result-pod (pod.from-prec prec)))
     expr))
 
 (define (log+ x b p)

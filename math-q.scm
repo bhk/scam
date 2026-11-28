@@ -16,8 +16,8 @@
 ;; d-round
 
 (expect "NaN" (d-round nil 0 ROUND-NEAR))
-(expect 120 (d-round 123 -01 ROUND-NEAR))
-(expect 130 (d-round 123 -01 ROUND-CEIL))
+(expect 120 (d-round 123 (pod.from-prec "+1") ROUND-NEAR))
+(expect 130 (d-round 123 (pod.from-prec "+1") ROUND-CEIL))
 
 ;; xlat-mode
 
@@ -241,7 +241,7 @@
 
 ;; sin, cos, atan
 
-(expect 0.8414709848078965 (sin 1))
+(expect 0.8415 (sin 1 4))
 (expect -0.841 (sin -1.0 3))
 (expect 0.5403 (cos 1 -4))
 (expect 0.7853981633974483 (atan 1))

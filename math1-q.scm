@@ -134,34 +134,42 @@
 ;; PREC and POD
 ;;--------------------------------
 
-;; prec-to-pod
+;; pod.from-prec
 
-(expect 16 (prec-to-pod nil))
+
+(define (pt prec)
+  (let ((pod (pod.from-prec prec)))
+    (if pod
+        (if (pod.is-place? pod)
+            (.. "up=" (u2d pod))
+            (.. "dd=" pod)))))
+
+(expect (pt "-") nil)
+(expect (pt nil) "dd=16")
 ;; +N, -N, 0
-(expect "011" (prec-to-pod "-2"))
-(expect "-011" (prec-to-pod "+2"))
-(expect "-0" (prec-to-pod "+0"))
-(expect -0 (prec-to-pod "-0"))
-(expect (U "-91") (prec-to-pod "+91"))
-(expect (U "91") (prec-to-pod "-91"))
-(expect 0 (prec-to-pod "0"))
-(expect 0 (prec-to-pod "00"))
+(expect (pt -2) "up=-2")
+(expect (pt "+2") "up=2")
+(expect (pt "+0") "up=0")
+(expect (pt -0) "up=-0")
+(expect (pt "+91") "up=91")
+(expect (pt -91) "up=-91")
+(expect (pt 0) "up=0")
+(expect (pt 00) "up=0")
 ;; word-index?
-(expect 2 (prec-to-pod 2))
-(expect 2 (prec-to-pod "002"))
-(expect 91 (prec-to-pod 91))
-(expect 40 (prec-to-pod 40))
+(expect "dd=2" (pt 2))
+(expect "dd=2" (pt 002))
+(expect "dd=91" (pt 91))
 ;; garbage
-(expect nil (prec-to-pod "+-0"))
-(expect nil (prec-to-pod "-+0"))
-(expect nil (prec-to-pod " 0"))
-(expect nil (prec-to-pod "0 "))
-(expect nil (prec-to-pod "4 "))
-(expect nil (prec-to-pod "+"))
-(expect nil (prec-to-pod "0+"))
-(expect nil (prec-to-pod "0-"))
-(expect nil (prec-to-pod " -1"))
-(expect nil (prec-to-pod "-1-"))
+(expect nil (pod.from-prec "+-0"))
+(expect nil (pod.from-prec "-+0"))
+(expect nil (pod.from-prec " 0"))
+(expect nil (pod.from-prec "0 "))
+(expect nil (pod.from-prec "4 "))
+(expect nil (pod.from-prec "+"))
+(expect nil (pod.from-prec "0+"))
+(expect nil (pod.from-prec "0-"))
+(expect nil (pod.from-prec " -1"))
+(expect nil (pod.from-prec "-1-"))
 
 
 ;;--------------------------------
@@ -235,7 +243,7 @@
 ;; f*~
 
 (define (d*~ x y p)
-  (fp2d (f*~ (d2fp x) (d2fp y) (prec-to-pod p))))
+  (fp2d (f*~ (d2fp x) (d2fp y) (pod.from-prec p))))
 
 ;; 12 * 12 = 0144    MSD from uv-mul is zero
 ;; 24 * 24 = 0576    MSD zero, but next digit rounds to MSD
@@ -271,15 +279,15 @@
 
 ;; u*~
 
-(expect (U 73930)  (u*~ (U 333) (U 222) (prec-to-pod "+1")))
+(expect (U 73930)  (u*~ (U 333) (U 222) (pod.from-prec "+1")))
 
 ;; f/
 
 (define (df/ a b p)
-  (fp2d (f/ (d2fp a) (d2fp b) (prec-to-pod p) ROUND-NEAR)))
+  (fp2d (f/ (d2fp a) (d2fp b) (pod.from-prec p) ROUND-NEAR)))
 
 (define (df/down a b p)
-  (fp2d (f/ (d2fp a) (d2fp b) (prec-to-pod p) ROUND-FLOOR)))
+  (fp2d (f/ (d2fp a) (d2fp b) (pod.from-prec p) ROUND-FLOOR)))
 
 ;; cond: (not "AF and BF begin with non-zero digit")
 ;; B nil
@@ -341,18 +349,21 @@
 
 ;; f-round
 
+(define (frt fp prec mode)
+  (f-round fp (pod.from-prec prec) mode))
+
 ;; significant digits
-(expect (FP 12e1) (f-round "0111 + 01 011 0111" 2 ROUND-NEAR))
-(expect (FP 0.0012) (f-round "-011 + 01 011 0111" 2 ROUND-NEAR))
+(expect (FP 12e1) (frt "0111 + 01 011 0111" 2 ROUND-NEAR))
+(expect (FP 0.0012) (frt "-011 + 01 011 0111" 2 ROUND-NEAR))
 ;; decimal place
-(expect (FP 123) (f-round "0111 + 01 011 0111 01111 0111 01" 0 ROUND-NEAR))
-(expect (FP 12e1) (f-round "0111 + 01 011 0111 01111 0111 01" -01 ROUND-NEAR))
-(expect (FP 123.4) (f-round "0111 + 01 011 0111 01111 0111 01" 01 ROUND-NEAR))
+(expect (FP 123) (frt "0111 + 01 011 0111 01111 0111 01" "0" ROUND-NEAR))
+(expect (FP 12e1) (frt "0111 + 01 011 0111 01111 0111 01" "+1" ROUND-NEAR))
+(expect (FP 123.4) (frt "0111 + 01 011 0111 01111 0111 01" -1 ROUND-NEAR))
 ;; not normalized
-;;(expect (FP 12e1) (f-round "01111 + 0 01 011 0111" 2 ROUND-NEAR))
-(expect "0 + 0" (f-round "01111 + 0" 2 ROUND-NEAR))
+;;(expect (FP 12e1) (frt "01111 + 0 01 011 0111" 2 ROUND-NEAR))
+(expect "0 + 0" (frt "01111 + 0" 2 ROUND-NEAR))
 ;; exponent with large magnitude
-(expect "0 + 0" (f-round (FP 1e-999999999) 0111 ROUND-NEAR))
+(expect "0 + 0" (frt (FP 1e-999999999) "-3" ROUND-NEAR))
 ;; rounding modes
 (define `FP1.5 "01 + 01 011111")
 (define `FP-1.5 "01 - 01 011111")
@@ -360,17 +371,17 @@
 (define `FP-1 "01 - 01")
 (define `FP2 "01 + 011")
 (define `FP-2 "01 - 011")
-(expect FP2 (f-round FP1.5 1 ROUND-NEAR))
-(expect FP-2 (f-round FP-1.5 1 ROUND-NEAR))
-(expect FP1 (f-round FP1.5 1 ROUND-TRUNC))
-(expect FP-1 (f-round FP-1.5 1 ROUND-TRUNC))
-(expect FP2 (f-round FP1.5 1 ROUND-AWAY))
-(expect FP-2 (f-round FP-1.5 1 ROUND-AWAY))
+(expect FP2 (frt FP1.5 1 ROUND-NEAR))
+(expect FP-2 (frt FP-1.5 1 ROUND-NEAR))
+(expect FP1 (frt FP1.5 1 ROUND-TRUNC))
+(expect FP-1 (frt FP-1.5 1 ROUND-TRUNC))
+(expect FP2 (frt FP1.5 1 ROUND-AWAY))
+(expect FP-2 (frt FP-1.5 1 ROUND-AWAY))
 ;; sign-sensitive rounding modes
-(expect FP2 (f-round FP1.5 1 ROUND-CEIL))
-(expect FP-1 (f-round FP-1.5 1 ROUND-CEIL))
-(expect FP1 (f-round FP1.5 1 ROUND-FLOOR))
-(expect FP-2 (f-round FP-1.5 1 ROUND-FLOOR))
+(expect FP2 (frt FP1.5 1 ROUND-CEIL))
+(expect FP-1 (frt FP-1.5 1 ROUND-CEIL))
+(expect FP1 (frt FP1.5 1 ROUND-FLOOR))
+(expect FP-2 (frt FP-1.5 1 ROUND-FLOOR))
 
 ;; f-cmp
 
