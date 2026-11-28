@@ -16,8 +16,8 @@
 ;; d-round
 
 (expect "NaN" (d-round nil 0 ROUND-NEAR))
-(expect 120 (d-round 123 (pod.from-prec "+1") ROUND-NEAR))
-(expect 130 (d-round 123 (pod.from-prec "+1") ROUND-CEIL))
+(expect 120 (d-round 123 "+1" ROUND-NEAR))
+(expect 130 (d-round 123 "+1" ROUND-CEIL))
 
 ;; xlat-mode
 

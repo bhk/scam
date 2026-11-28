@@ -6,24 +6,6 @@
 
 (define `(f=0? f) (filter "%0" (fp.msd f)))
 
-(define `(pod.from-nuplace nuplace) nuplace)
-(define `(pod.from-ddigits d) d)
-(define `(pod.from-uplace place) (0- place))
-(define `(pod.from-prec prec) (prec-to-pod prec))
-
-(define `(pod.is-place? pod) (filter "0% -%" pod))
-(define `(pod.is-digits? pod) (filter-out "0% -%" pod))
-(define `(pod.uplace pod) (0- pod))     ;; valid only if is-place?
-(define `(pod.nuplace pod) pod)         ;; valid only if is-place?
-(define `(pod.udigits pod) (d2u pod))   ;; valid only if NOT is-place?
-(define `(pod.ddigits pod) pod)         ;; valid only if NOT is-place?
-
-;; increase number of digits by one
-(define `(pod+1 pod)
-  (if (pod-is-place? pod)
-      (pod.from-nuplace (u+1 (pod.nuplace pod)))
-      (pod.from-ddigits (1+ (pod.ddigits pod)))))
-
 
 ;; A, B = FP-encoded numbers
 ;; C = [IXPO ISIGN IU RXPO RSIGN ...RUF]
@@ -101,10 +83,9 @@
           (f=0? a))
       (make-c (f-round a pod mode) (f-round b pod mode))
       (c-round a b
-         (pod.from-uplace
-          (u- (if (u< (fp.xpo a) (fp.xpo b)) (fp.xpo b) (fp.xpo a))
-              (pod.udigits pod)))
-         mode)))
+               (u- (if (u< (fp.xpo a) (fp.xpo b)) (fp.xpo b) (fp.xpo a))
+                   (d2u pod))
+               mode)))
 
 (define `(c-round-near a b pod)
   (c-round a b pod ROUND-NEAR))

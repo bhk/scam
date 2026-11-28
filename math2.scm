@@ -963,20 +963,21 @@
         (xsin-reduce fx is-sin nil (pod-to-count pod)
                      fx is-sin (pod.is-digits? pod))
         ;; sin(0) and cos(0) have exact answers.
-        (if is-sin
-            FP0
-            FP1)))
+        (make-fp 0 "+" (if is-sin 0 U1))))
 
   (and fx
        pod
        (f-round result (or result-pod pod) ROUND-NEAR)))
 
 
-;; Compute sin(X) or cos(X)
-;;
-(define (xsin is-sin x prec)
+(define (f-sin fx pod)
   &public
-  (fp2d (f-xsin is-sin (d2fp x) (pod.from-prec prec))))
+  (f-xsin 1 fx pod))
+
+
+(define (f-cos fx pod)
+  &public
+  (f-xsin nil fx pod))
 
 
 ;;----------------

@@ -125,9 +125,11 @@
 
 ;; sin, cos
 
-(expect 0.8414709848078965 (xsin 1 1 nil))
-(expect 0.8415 (xsin 1 1 4))
-(expect 0.8415 (xsin 1 1 -4))
+(expect 0.8414709848078965 (fp2d (f-sin FP1 16)))
+(expect 0.8415 (fp2d (f-sin FP1 4)))
+(expect 0.8415 (fp2d (f-sin FP1 (pod.from-prec -4))))
+
+(expect 0.5403 (fp2d (f-cos FP1 (pod.from-prec -4))))
 
 ;; uf-log-pos, uf-log-neg
 

@@ -69,6 +69,12 @@
   (subst "9-0" nil 9 nil 1 nil 0 nil (.. 9 a 9 b)))
 
 
+;; Call a function that operates on a single FP number
+;;
+(define (f1 name x prec ?arg3)
+  (fp2d (native-call name (d2fp x) (pod.from-prec prec) arg3)))
+
+
 ;; Round X
 ;;
 ;; X is decimal (raw input from client).
@@ -77,8 +83,8 @@
 ;;
 ;; Result is decimal.
 ;;
-(define (d-round x pod mode)
-  (fp2d (f-round (d2fp x) pod mode)))
+(define `(d-round x prec mode)
+  (f1 (native-name f-round) x prec mode))
 
 
 ;; Convert public-facing rounding mode notation to internal IDs.
@@ -95,8 +101,9 @@
 
 
 ;;--------------------------------
-;; Operators
+;; Binary Operators
 ;;--------------------------------
+
 
 ;; `op` dispatches to computed function names after validating the
 ;; input numbers:
@@ -354,7 +361,7 @@
 ;;
 (define (round x ?p ?mode)
   &public
-  (d-round x (if p (pod.from-prec p) 0) (xlat-mode mode)))
+  (d-round x (or p 0) (xlat-mode mode)))
 
 
 ;; Return 1 if X > Y, nil otherwise.
@@ -446,14 +453,14 @@
 ;;
 (define `(sin x ?p)
   &public
-  (xsin 1 x p))
+  (f1 (native-name f-sin) x p))
 
 
 ;; Compute the cosine of X to the [precision given by P](#precision).
 ;;
 (define `(cos x ?p)
   &public
-  (xsin nil x p))
+  (f1 (native-name f-cos) x p))
 
 
 ;; Compute π to the [precision given by P](#precision).
