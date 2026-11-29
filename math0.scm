@@ -664,7 +664,7 @@
 
 
 ;; Multiply two UF values.  The result will have exactly (words A) + (words
-;; B) digits.
+;; B) digits.  Values must not contain extraneous spaces.
 ;;
 (define (uv-mul a b)
   &public

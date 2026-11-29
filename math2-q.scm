@@ -9,6 +9,10 @@
 ;; Test utils
 ;;----------------------------------------------------------------
 
+(define (f1 fname x ?p)
+  (fp2d (native-call fname (d2fp x) (pod.from-prec p))))
+
+
 ;; Expect OUT to match REF except perhaps for PLUS-OR-MINUS in the digit after
 ;; the last digit in REF.
 ;;
@@ -125,11 +129,19 @@
 
 ;; sin, cos
 
-(expect 0.8414709848078965 (fp2d (f-sin FP1 16)))
-(expect 0.8415 (fp2d (f-sin FP1 4)))
-(expect 0.8415 (fp2d (f-sin FP1 (pod.from-prec -4))))
+(define `(d-sin x ?p) (f1 (native-name f-sin) x p))
+(define `(d-cos x ?p) (f1 (native-name f-cos) x p))
 
-(expect 0.5403 (fp2d (f-cos FP1 (pod.from-prec -4))))
+(expect 0 (d-sin 0))
+(expect 0.479 (d-sin 0.5 3))
+(expect 1e-20 (d-sin 1e-20))
+
+(expect 0.8414709848078965 (d-sin 1 16))
+(expect 0.8415 (d-sin 1 4))
+(expect 0.8415 (d-sin 1 -4))
+
+(expect 1 (d-cos 0))
+(expect 0.5403 (d-cos 1 -4))
 
 ;; uf-log-pos, uf-log-neg
 
@@ -359,6 +371,8 @@
 (expect 10 (d^ 9 1 "+1"))
 (expect 0.25 (d^ 4 -1 4))
 (expect 1 (d^ 1.1 -1 0))
+(expect 1.21 (d^ -1.1 2 -2))
+(expect -0.91 (d^ -1.1 -1 -2))
 (expect 100 (d^ 9 2 "+2"))
 
 ;; selecting f-u-raise vs. f-exp vs. FP0

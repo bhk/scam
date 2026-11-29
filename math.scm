@@ -266,7 +266,7 @@
 
 ;; Compute xʸ to the [precision given by P](#precision).
 ;;
-;; X must be non-negative.
+;; X must be non-negative, unless Y is an integer.
 ;;
 (define `(^ x y ?p)
   &public
@@ -469,7 +469,7 @@
   &public
   (or (foreach (pod (pod.from-prec p))
         (define `count
-          (repeat-words 0 (pod.digits-from pod U1)))
+          (repeat-words 0 (pod.size pod U1)))
 
         (or (patsubst "31%" "3.1%"
                       (u2d (smash (uf-trim-tz (const-pi count)))))

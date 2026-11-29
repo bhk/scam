@@ -45,27 +45,30 @@
 ;;--------------------------------
 
 
-(define `(pod.is-place? pod)
+;; The rounding digit position (U-encoded exponent), or nil if POD is
+;; specified as significant digits.
+(define `(pod.place pod)
   &public
   (filter "0% -%" pod))
 
 
-(define `(pod.is-digits? pod)
+;; Number of significant digits (decimal), or nil if POD is specified as a
+;; digit position.
+(define `(pod.digits pod)
   &public
   (filter-out "0% -%" pod))
 
 
-;; Note: will not return `-0` (u- results are normalized)
-(define `(pod.digits-from pod xpo)
+;; Return number of digits in result, given exponent of result.
+(define `(pod.size pod xpo)
   &public
-  (if (pod.is-place? pod)
-      (u2d (u- xpo pod))
-      pod))
+  (or (pod.digits pod)
+      (u2d (u- xpo pod))))
 
 
-(define `(pod.udigits-from pod xpo)
+(define `(pod.usize pod xpo)
   &public
-  (if (pod.is-place? pod)
+  (if (pod.place pod)
       (u- xpo pod)
       (d2u pod)))
 
@@ -100,7 +103,7 @@
 ;; Add one digit of precision to POD
 (define `(pod+1 pod)
   &public
-  (if (pod.is-place? pod)
+  (if (pod.place pod)
       (u-1 pod)
       (1+ pod)))
 
@@ -109,6 +112,8 @@
 ;; FP construction, normalization, etc.
 ;;----------------------------------------------------------------
 
+(define `FP0 &public "0 + 0")
+(define `FP1 &public "01 + 01")
 
 (define `(fp.xpo n) &public (word 1 n))        ;; exponent (U-encoded)
 (define `(fp.sign n) &public (word 2 n))       ;; sign
@@ -132,12 +137,14 @@
       (if (findstring 1 (word 2 uf))
           ;; fast path for common case
           (make-fp (u-1 exp) sign (rest uf))
-          (let ((zeros (subst "001" "0 01" (smash uf)))
-                (sign sign)
-                (exp exp))
-            (make-fp (u-sub-m exp (u-add-ones 0 (subst 0 1 (word 1 zeros))))
-                     sign
-                     (or (native-strip (spread (rest zeros))) 0))))
+          (if (not (findstring 1 uf))
+              FP0
+              (let ((zeros (subst "001" "0 01" (smash uf)))
+                    (sign sign)
+                    (exp exp))
+                (make-fp (u-sub-m exp (u-add-ones 0 (subst 0 1 (word 1 zeros))))
+                         sign
+                         (or (native-strip (spread (rest zeros))) 0)))))
       (if uf
           (make-fp exp sign uf)
           "0 + 0")))
@@ -285,9 +292,6 @@
 ;; FP operations
 ;;--------------------------------
 
-(define `FP0 &public "0 + 0")
-(define `FP1 &public "01 + 01")
-
 (define `(f-negate n)
   &public
   (subst " +" " !" " -" " +" "!" "-" n))
@@ -310,7 +314,7 @@
 
 (define `(f-abs fx)
   &public
-  (subst " -" " +" fx))
+  (subst "- " "+ " fx))
 
 
 (define `(d2fp dx)
@@ -335,11 +339,11 @@
   (cond
    ((findstring 1 (fp.msd x))
     ;; return NIL if POD is NIL
-    (foreach (num-digits (pod.digits-from pod (fp.xpo x)))
+    (foreach (num-digits (pod.size pod (fp.xpo x)))
       (foreach (uns-mode uns-mode)
         (if (filter "-%" num-digits)
             ;; Rounding place is to the left of EXP => 0 unless mode=CEILING
-            (if (filter ROUND-CEIL uns-mode)
+            (if (filter ROUND-AWAY uns-mode)
                 (make-fp (u+1 pod) (fp.sign x) "01")
                 FP0)
             ;; num-digits 0 or greater
@@ -449,13 +453,14 @@
    ;; Add one to `exp` because the product might round up to the next place,
    ;; so uf-round-at shifts the fraction (divides it by 10).
    (foreach (exp (u+ (fp.xpo x) (fp.xpo y)))
-     (foreach (digits (pod.digits-from pod exp))
+     (foreach (digits (pod.size pod exp))
        (define `(digits-from f)
-         (._. (wordlist 1 2 (fp.uf f))
-              (wordlist 1 digits (nth-rest 3 (fp.uf f)))))
+         (native-strip
+          (._. (word 1 (fp.uf f))
+               (wordlist 1 digits (rest (fp.uf f))))))
 
        (if (n<0? digits)
-           ;; Rounding place is more than one digits to the left of our result
+           ;; Rounding place is more than one digit to the left of our result.
            FP0
            ;; Compute and round even when digits==0, because rounding can
            ;; carry into the last digit place.
@@ -493,7 +498,6 @@
   &public
   (define `x.uf (fp.uf x))
   (define `y.uf (fp.uf y))
-  (define `q.exp (u-sub-m (fp.xpo x) (fp.xpo y)))
   (define `q.sgn (sign-mul (fp.sign x) (fp.sign y)))
 
   (cond
@@ -507,10 +511,10 @@
 
    ;; Now: X.UF >= 0.1,  Y.UF >= 0.1
    (pod
-    (let ((q.exp_ q.exp)
-          (q.sgn q.sgn)
+    (let ((q.exp_ (u-sub-m (fp.xpo x) (fp.xpo y)))
           (x.uf_ x.uf)
           (y.uf y.uf)
+          (q.sgn q.sgn)
           (pod pod)
           (uns-mode (uns-round-mode mode q.sgn))
           (xlt? (uf< x.uf y.uf)))
@@ -520,7 +524,7 @@
       (define `q.exp (if xlt? q.exp_ (u+1 q.exp_)))
 
       (foreach (q.exp q.exp)
-        (foreach (num-digits (pod.digits-from pod q.exp))
+        (foreach (num-digits (pod.size pod q.exp))
           (if (filter "-%" num-digits)
               ;; Rounding place is to the left of Q.EXP
               ;; result = 0 unless uns-mode=AWAY

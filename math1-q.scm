@@ -140,7 +140,7 @@
 (define (pt prec)
   (let ((pod (pod.from-prec prec)))
     (if pod
-        (if (pod.is-place? pod)
+        (if (pod.place pod)
             (.. "up=" (u2d pod))
             (.. "dd=" pod)))))
 
@@ -250,6 +250,8 @@
 ;; 32 * 32 = 1024    MSD non-zero
 ;; 99 * 99 = 9801    MSD non-zero, rounds up to next place
 
+(expect 32 (d*~ 4 8 0))
+
 ;; PREC as place
 
 (expect 144 (d*~ 12 12 "+0"))
@@ -280,6 +282,7 @@
 ;; u*~
 
 (expect (U 73930)  (u*~ (U 333) (U 222) (pod.from-prec "+1")))
+
 
 ;; f/
 
@@ -349,39 +352,33 @@
 
 ;; f-round
 
-(define (frt fp prec mode)
-  (f-round fp (pod.from-prec prec) mode))
+(define (frt x prec mode)
+  (fp2d (f-round (d2fp x) (pod.from-prec prec) mode)))
 
 ;; significant digits
-(expect (FP 12e1) (frt "0111 + 01 011 0111" 2 ROUND-NEAR))
-(expect (FP 0.0012) (frt "-011 + 01 011 0111" 2 ROUND-NEAR))
+(expect 120 (frt 123 2 ROUND-NEAR))
+(expect 0.0012 (frt 0.00123 2 ROUND-NEAR))
 ;; decimal place
-(expect (FP 123) (frt "0111 + 01 011 0111 01111 0111 01" "0" ROUND-NEAR))
-(expect (FP 12e1) (frt "0111 + 01 011 0111 01111 0111 01" "+1" ROUND-NEAR))
-(expect (FP 123.4) (frt "0111 + 01 011 0111 01111 0111 01" -1 ROUND-NEAR))
-;; not normalized
-;;(expect (FP 12e1) (frt "01111 + 0 01 011 0111" 2 ROUND-NEAR))
-(expect "0 + 0" (frt "01111 + 0" 2 ROUND-NEAR))
+(expect 123 (frt 123.431 0 ROUND-NEAR))
+(expect 120 (frt 123.431 "+1" ROUND-NEAR))
+(expect 123.4 (frt 123.431 -1 ROUND-NEAR))
+(expect "0 + 0" (f-round "01111 + 0" 2 ROUND-NEAR))
 ;; exponent with large magnitude
-(expect "0 + 0" (frt (FP 1e-999999999) "-3" ROUND-NEAR))
+(expect "0 + 0" (f-round (FP 1e-999999999) "-3" ROUND-NEAR))
 ;; rounding modes
-(define `FP1.5 "01 + 01 011111")
-(define `FP-1.5 "01 - 01 011111")
-(define `FP1 "01 + 01")
-(define `FP-1 "01 - 01")
-(define `FP2 "01 + 011")
-(define `FP-2 "01 - 011")
-(expect FP2 (frt FP1.5 1 ROUND-NEAR))
-(expect FP-2 (frt FP-1.5 1 ROUND-NEAR))
-(expect FP1 (frt FP1.5 1 ROUND-TRUNC))
-(expect FP-1 (frt FP-1.5 1 ROUND-TRUNC))
-(expect FP2 (frt FP1.5 1 ROUND-AWAY))
-(expect FP-2 (frt FP-1.5 1 ROUND-AWAY))
+(expect 2 (frt 1.5 1 ROUND-NEAR))
+(expect -2 (frt -1.5 1 ROUND-NEAR))
+(expect 1 (frt 1.5 1 ROUND-TRUNC))
+(expect -1 (frt -1.5 1 ROUND-TRUNC))
+(expect 2 (frt 1.5 1 ROUND-AWAY))
+(expect 1 (frt 0.0001 0 ROUND-AWAY))
+(expect 100 (frt 1.5 "+2" ROUND-AWAY))
+(expect -2 (frt -1.5 1 ROUND-AWAY))
 ;; sign-sensitive rounding modes
-(expect FP2 (frt FP1.5 1 ROUND-CEIL))
-(expect FP-1 (frt FP-1.5 1 ROUND-CEIL))
-(expect FP1 (frt FP1.5 1 ROUND-FLOOR))
-(expect FP-2 (frt FP-1.5 1 ROUND-FLOOR))
+(expect 2 (frt 1.5 1 ROUND-CEIL))
+(expect -1 (frt -1.5 1 ROUND-CEIL))
+(expect 1 (frt 1.5 1 ROUND-FLOOR))
+(expect -2 (frt -1.5 1 ROUND-FLOOR))
 
 ;; f-cmp
 

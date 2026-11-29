@@ -30,7 +30,7 @@
 ;; the result is >= 0.1.
 ;;
 (define (pod-to-count pod)
-  (>>1 (if (pod.is-place? pod)
+  (>>1 (if (pod.place pod)
            (place-zeros pod)
            (nzeros pod))))
 
@@ -332,6 +332,7 @@
 (define (log-10 count)
   (uf-log-fr U1 (._. "0 0" count)))
 
+
 (define `(const-log-10 count)
   (get-uf-const (native-name log-10) count))
 
@@ -443,7 +444,7 @@
 (define (f-ln fx pod)
   &public
   (define `count
-    (if (pod.is-place? pod)
+    (if (pod.place pod)
         ;; NUPLACE = negative exponent (negative => left of decimal)
         (place-zeros pod)
         ;; POD = decimal number of digits.
@@ -464,7 +465,7 @@
   ;; with precision as given by POD.  A-PLACE and B-PLACE given the place of
   ;; the most significant digit in A and B.
   (define `(div-count a-place b-place)
-    (if (pod.is-place? pod)
+    (if (pod.place pod)
         ;; POD = place: U value (negative => left of decimal; non-negative => right)
         (adjust-digit-count
          (adjust-digit-count (._. "0 0" (place-zeros pod)) (0- a-place))
@@ -676,7 +677,7 @@
 
 
   (define `out
-    (let ((count (nzeros (pod.digits-from pod (u+1 (fp2su fia)))))
+    (let ((count (nzeros (pod.size pod (u+1 (fp2su fia)))))
           (uz (._. "0 0" u-zeros (fp.xpo fx)))
           (fx fx))
       (define `KL (._. count "0 0" (u-zeros (fp.xpo fx))))
@@ -731,6 +732,8 @@
 (define (f^ fx fy pod)
   &public
 
+  (define `FP2 &public "01 + 011")
+
   ;; exponent of result + one or two digits for more accuracy
   (define `xpo
     (u+ (fp2su (f* fy (u2fp (fp.xpo fx))))
@@ -739,7 +742,7 @@
             U1)))
 
   ;; Compute significant digits needed.  See `Precision` in math.md.
-  (foreach (udigits (pod.udigits-from pod xpo))
+  (foreach (udigits (pod.usize pod xpo))
 
     (define `(non-zero? f)
       (findstring 1 (word 3 f)))
@@ -777,6 +780,11 @@
        ;;(print "pwr: " (fp2d result-digits) " < 10*" (u2d u-digits))
        ;;(print "raise udigits = " udigits)
        (f-round (f-u-raise fx (fp2su fy)) pod ROUND-NEAR))
+
+      ((fp<0? fx)
+       (if (fp-is-int? fy)
+           (subst "+" (if (fp!=0? (f-mod fy FP2)) "-" "+")
+                  (f^ (f-abs fx) fy pod))))
 
       (else
        ;;(print "exp: " (fp2d result-digits) " > 10*" (u2d u-digits))
@@ -878,11 +886,11 @@
 ;; IS-NEG : if result is negative
 ;; COUNT = word list of length N where the required accuracy is 0.5>>N
 ;; KNAME = name of continuation function to call:
-;;     (K FX IS-SIN IS-NEG COUNT ARG1 ARG2 ARG3)
+;;     (K FX IS-SIN IS-NEG COUNT FX-ORIG IS-SIN-ORIG IS-DIGITS)
 ;;
-(define (xsin-reduce fx is-sin is-neg count arg1 arg2 arg3)
+(define (xsin-reduce fx is-sin is-neg count fx-orig is-sin-orig digits)
   (define `(recur a b c)
-    (xsin-reduce a b c count arg1 arg2 arg3))
+    (xsin-reduce a b c count fx-orig is-sin-orig digits))
 
   (define `F0.8 "0 + 011111111")
   (define `-F0.8 "0 - 011111111")
@@ -902,7 +910,7 @@
 
    ;; x ≤ ~π/4 : use series
    ((f< fx F0.8)
-    (xsin-small fx is-sin is-neg count arg1 arg2 arg3))
+    (xsin-small fx is-sin is-neg count fx-orig is-sin-orig digits))
 
    ;; π/4 < x ≤ π*3/4:  sin/cos x = cos/sin (π/2 - x)
    ((f< fx F2.36)
@@ -919,32 +927,32 @@
            is-neg))))
 
 
-;; Compute sin(x) of cos(x) where x < ~π/4.
+;; Compute sin(X) or cos(X) where x < ~π/4.
 ;;
 ;; COUNT = list of N words, where N is the number of digits to the right of
 ;;      the decimal required in the result (*and* with which FX has been
 ;;      reduced).
 ;; N = if non-nil, number of significant digits required (decimal)
 ;;
-(define (xsin-small fx is-sin is-neg count fx-orig is-sin-orig n)
+(define (xsin-small fx is-sin is-neg count fx-orig is-sin-orig digits)
   ;; sin(FX) will require more significant digits if FX is so close to zero
   ;; that COUNT < N + NLZ + 1, where NLZ = leading zeros in FX.
+  (define `count-extra
+    ;; (words COUNT) - N
+    (words (nth-rest 2 (nth-rest digits count))))
+
+  (define `xlz
+    (if (fp!=0? fx)
+        count                    ;; ensure progress
+        (uf-get-lz (fp2uf fx 0))))
+
   (define `get-more-digits
-    (define `count-extra
-      ;; (words COUNT) - N
-      (words (nth-rest 2 (nth-rest n count))))
-
-    (define `xlz
-      (if (fp!=0? fx)
-          count                    ;; ensure progress
-          (uf-get-lz (fp2uf fx 0))))
-
-    (and n
+    (and digits
          is-sin
          (not (findstring 1 (wordlist 1 count-extra (fp2uf fx 0))))
          (xsin-reduce fx-orig is-sin-orig nil
-                      (._. xlz 0 (wordlist 1 n count))
-                      fx-orig is-sin-orig n)))
+            (._. xlz 0 (wordlist 1 digits count))
+            fx-orig is-sin-orig digits)))
 
   (or get-more-digits
       (make-fp-norm "01"
@@ -961,9 +969,11 @@
     (if (fp!=0? fx)
         ;; Reduce FX to the range 0...~π/4, then call xsin-small
         (xsin-reduce fx is-sin nil (pod-to-count pod)
-                     fx is-sin (pod.is-digits? pod))
+                     fx is-sin (pod.digits pod))
         ;; sin(0) and cos(0) have exact answers.
-        (make-fp 0 "+" (if is-sin 0 U1))))
+        (if is-sin
+            FP0
+            FP1)))
 
   (and fx
        pod
@@ -1030,17 +1040,17 @@
 
        (let ((theta
               (if (f< fm FP0.42)
-                  (f-atan-tiny (fp2uf fm 0) count (pod.is-digits? pod))
+                  (f-atan-tiny (fp2uf fm 0) count (pod.digits pod))
                   ;; atan(x) = π/4 - atan(a) where a = (1-x)/(x+1))
                   ;; Here we know the result will not have leading zeros, so
-                  ;; we can ignore the pod.is-digits case.
+                  ;; we can ignore the pod-is-digits case.
                   (let& ((π/4 (make-fp "0" "+" (rest (uf*0.25 (const-pi count)))))
                          (a (f/ (f-sub-m FP1 fm)
                                 (f+ fm FP1)
                                 (pod+1 pod)
                                 ROUND-NEAR)))
                     (f-sub-m π/4 (f-atan-tiny (fp2uf a 0) count nil)))))
-             (count-lz (pod.is-digits? pod))
+             (count-lz (pod.digits pod))
              (flips flips) (count count))
 
          ;; Transform theta to reverse the transformations applied to X & Y.
