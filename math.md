@@ -336,3 +336,51 @@ This translates easily to a recursive implementation:
        ((= 1 n) x)
        ((odd? n) (* x (raise-r (* x x) (// n 2))))
        (else (raise-r (* x x) (// n 2)))))
+
+
+## `sin` and `cos`
+
+`sin` and `cos` share an inner loop based on the following
+infinite series:
+
+    sin(θ) = circ(2, θ, θ²)
+    cos(θ) = circ(1, 1, θ²)
+           = 1 - circ(3, θ²/2, θ²)
+
+    circ(k, x, m) = ∑ [n≥0] x·(-m)ⁿ / (2n+k-1)!
+                  = x - x·m/k/(k+1) + x·m²/k/(k+1)/(k+2)/(k+3) - ...
+
+Each term can be computed from the previous:
+
+        t(n+1) = -t(n) * m / (k+2n) / (k+2n+1)
+
+This affords a simple implementation:
+
+    ;; PREC must be a digit position, not number of digits.  We rely
+    ;; on this to reduce the size of the terms until they are zero.
+    (define (circ-loop k x m prec)
+       (if (!= x 0)
+           (- x (circ-loop (+ k 2) (/ (/ (* x m) k prec) (+ k 1) prec)
+                           m prec)
+           0)))
+
+The actual inner loop is based on this but is crafted to operate directly on
+unsigned UF numbers fox x and m.
+
+This converges well when θ is small.  We pick the closest multiple of π/2
+and transform to an equivalent circular function of θ' = θ - nπ/2, where
+-π/4 ≤ θ' ≤ π/4.  There are four congruences to consider (modulo 2π):
+
+     θ' ≅ θ:          sin/cos θ = sin/cos(θ)         = sin/cos(θ')
+     θ' ≅ θ - π/2:    sin/cos θ = cos/sin(π/2 - θ)   = cos/sin(-θ')
+     θ' ≅ θ - 2π/2:   sin/cos θ = -sin/cos(θ - π)    = -sin/cos(θ')
+     θ' ≅ θ - 3π/2:   sin/cos θ = -cos/sin(3π/2 - θ) = -cos/cin(-θ')
+
+In the worst case in this range, sin(π/4), the first 9 terms give us 16
+digits and the first 33 give us 100 digits.
+
+One ugly complication is ensuring enough precision when computing θ'.  When
+significant digits are requested, and θ' is close to zero, we might need
+many digits of π, but we don't know how many digits we need until we compute
+θ - nπ/2.  It we are left with unsufficient significant digits, we repeat the
+computation with more digits of pi.
