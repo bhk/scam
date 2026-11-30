@@ -501,7 +501,7 @@
   (define `q.sgn (sign-mul (fp.sign x) (fp.sign y)))
 
   (cond
-   ;; Normalized and non-zero?
+   ;; Handle zero and non-normalized
    ((not (findstring 101 (.. (fp.msd x) (fp.msd y))))
     (if (findstring 1 y.uf)
         (if (findstring 1 x.uf)
@@ -520,7 +520,7 @@
           (xlt? (uf< x.uf y.uf)))
 
       ;; ensure X < Y when calling uf-div
-      (define `x.uf (if xlt? x.uf (>>1 x.uf)))
+      (define `x.uf (if xlt? x.uf_ (>>1 x.uf_)))
       (define `q.exp (if xlt? q.exp_ (u+1 q.exp_)))
 
       (foreach (q.exp q.exp)

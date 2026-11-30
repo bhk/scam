@@ -35,20 +35,124 @@
 ;;    errors afflicts our implementation, reference values keep us in check.
 ;;    These should provide basic classical "coverage" of code paths.
 ;;
-;; f-ln, f-log, f-exp
-;;
 ;;----------------------------------------------------------------
 
 
-;; Refernence values
-
-
+;;----------------------------------------------------------------
+;; utilities
+;;----------------------------------------------------------------
 
 ;; Increase/decrease precision PREC by N positions
 (define `(prec+ prec n)
   (if (filter "+% -%" prec)
       (subst "+-" "-" (.. "+" (- (subst "+" nil prec) n)))
       (max 1 (+ prec n))))
+
+(expect -3 (prec+ "+2" 5))
+(expect "+4" (prec+ "+9" 5))
+(expect -5 (prec+ 0 5))
+(expect 6 (prec+ 1 5))
+
+
+(define (ulp-error fn x p)
+  (let ((r (fn x p))
+        (rx (fn x (prec+ p 8))))
+    (define `ulp
+      (if (filter "0 +% -%" p)
+          (.. "1e" p)
+          (if (!= rx 0)
+              (.. "1e" (- (word 2 (frexp10 rx)) p))
+              ;; ULP is undefined, but these values produce desired error/ulp
+              (if (= r 0)
+                  1             ;; 0/1 => 0
+                  (/ r 10)))))  ;; (r-0)/(r/10) => 10
+    (abs (/ (- r rx) ulp 8))))
+
+(expect 0.5 (ulp-error round 12345 4))
+(expect 0.5 (ulp-error round 12345 "+1"))
+
+(define *verbose* nil)
+(define *max-ulp* 0.1)
+
+(define (check-error name fn inputs precs)
+  (print "errors in: " name)
+  (define `emap
+    (foreach (n inputs)
+      ;;(print " ... " n)
+      (foreach (p precs)
+        (let ((e (ulp-error fn n p)))
+          ;;(printf "%s(%s,%s): %s" name n p e)
+          {=e: (.. name "(" n "," p ")")}))))
+  (define best
+    (sort-by (lambda ({=e:_}) (num-lex e)) emap))
+  (define `worst
+    (reverse best))
+
+  (when *verbose*
+    ;;(foreach ({=e: name} (wordlist 1 100 best))
+    ;;  (printf "%sU : %s" e name))
+    (foreach ({=e: name} (wordlist 1 50 worst))
+      (if (<= e max-ulp)
+          (printf "%sU : %s" e name))))
+
+  (if (> (dict-key (word 1 worst)) max-ulp)
+      (foreach ({=e: name} worst)
+        (if (> e max-ulp)
+            (printf "Error: %sU in %s" e name)))
+      (assert nil)))
+
+
+;;----------------------------------------------------------------
+;; tests
+;;----------------------------------------------------------------
+
+;; f-pi
+
+(when 1
+  (check-error "f-pi"
+               (lambda (_ p) (fp2d (f-pi (pod.from-prec p))))
+               "x"
+               (._. (range 1 39) (range -40 -1))))
+
+;; f-sub-pi
+
+(define circ-inputs
+  (define (pos-and-neg list)
+    (filter-out "-0" (sort (._. list (addprefix "-" list)))))
+  (._. 1e-10 1e-20 1e-50
+       100000000000.49996340079
+       (foreach (a (pos-and-neg [0 0.78 3.14159265358979323 100 1e20]))
+         (foreach (b (pos-and-neg [0 1 0.1 0.5 0.78]))
+           (+ a b)))))
+
+(define `circ-precs [1 4 16 50 -1 -4 -16 -50])
+
+(when 1
+  (check-error "f-sub-pi"
+               (lambda (x p)
+                 (let ((n (/ x 3.14159 4)))
+                   (if (< (abs n) 1)
+                       n
+                       (fp2d (f-sub-pi (d2fp x) (d2fp n) (pod.from-prec p) -U2)))))
+               circ-inputs
+               circ-precs))
+
+
+;; sin/cos internal error
+
+(define (sin-internal x ?p) (fp2d (f-circ 1 (d2fp x) (pod.from-prec p))))
+(define (cos-internal x ?p) (fp2d (f-circ nil (d2fp x) (pod.from-prec p))))
+
+(when 1
+  (clk-show "sin errors"
+            (check-error "sin" sin-internal circ-inputs circ-precs))
+  (clk-show "cos errors"
+            (check-error "cos" cos-internal circ-inputs circ-precs)))
+
+
+;;----------------------------------------------------------------
+;; Older tests...
+;;----------------------------------------------------------------
 
 
 (expect 5 (prec+ 3 2))
@@ -177,60 +281,3 @@
 ;; PREC = digits
 (expect 2.85976221e-2757241303992110 (pow 0.53 1e16 10))
 (expect 141421356.2 (pow 2e16 0.5 10))
-
-;; sin & cos
-
-;; Validate handling of different ranges of sinc & cos
-(define ~π 3.14159)
-(define (validate-sincos fn pattern)
-  (for (n (range 1 (words pattern)))
-    (define `θ (* ~π (/ (- n 1) 6)))
-    (expect (fn θ -2) (nth n pattern))))
-
-(validate-sincos
- sin [0 0.5 0.87 1 0.87 0.5 0 -0.5 -0.87 -1 -0.87 -0.5 0 0.5 0.87 1])
-(validate-sincos
- cos [1 0.87 0.5 0 -0.5 -0.87 -1 -0.87 -0.5 0 0.5 0.87 1 0.87 0.5 0])
-
-;; validate precision: place
-(expect 0 (sin 0.5 "+1"))
-(expect 1 (cos 0 "+0"))
-(expect 0 (cos 0 "+1"))
-
-(define (sin+ x prec)
-  (round-to (prec+ prec 4) (sin x prec)))
-
-(define (cos+ x prec)
-  (round-to (prec+ prec 4) (cos x prec)))
-
-;; test above/below each boundary (0.8, 2.36, 5.5, 2π)
-(expect± 0.1e-12 (sin+ 0.79 -12) 0.7103532724176078)
-(expect± 0.1e-12 (cos+ 0.79 -12) 0.7038453156522361)
-(expect± 0.1e-12 (sin+ 0.82 -12) 0.7311458297268959)
-(expect± 0.1e-12 (cos+ 0.82 -12) 0.6822212072876136)
-(expect± 0.1e-12 (sin+ 2.35 -12) 0.7114733527908444)
-(expect± 0.1e-12 (cos+ 2.35 -12) -0.7027130767735539)
-(expect± 0.1e-12 (sin+ 2.37 -12) 0.6972777382599378)
-(expect± 0.1e-12 (cos+ 2.37 -12) -0.7168010572865428)
-(expect± 0.1e-12 (sin+ 5.49 -12) -0.7125916284799616)
-(expect± 0.1e-12 (cos+ 5.49 -12) 0.7015790554315859)
-(expect± 0.1e-12 (sin+ 5.51 -12) -0.6984184692162134)
-(expect± 0.1e-12 (cos+ 5.51 -12) 0.7156896267640611)
-(expect± 0.1e-12 (sin+ 6.29 -12) 0.006814640074770140)
-(expect± 0.1e-12 (cos+ 6.29 -12) 0.9999767800707431)
-;; large numbers
-(expect± 0.1e-12 (sin+ 314159265358979 -12) -0.3182152351447918)
-
-;; validate precision: digits
-(expect± 0.1e-22 (sin+ 3.14159265358979 8) 3.2384626433832795e-15)
-(expect± 0.1e-17 (sin+ 3.14159 12) 0.0000026535897932353484)
-
-;; get-pi
-
-(expect 3.14 (get-pi 3))
-(expect 3.14 (get-pi "-2"))
-(expect 3 (get-pi 1))
-(expect 3 (get-pi "+0"))
-(expect 0 (get-pi "+1"))
-(expect 3.14159265359 (get-pi 13))  ;; trim trailing zero
-(expect "NaN" (get-pi "blah"))

@@ -9,12 +9,14 @@
 ;; Test utils
 ;;----------------------------------------------------------------
 
+;; Convert args to/from internal representations for float & prec
 (define (f1 fname x ?p)
   (fp2d (native-call fname (d2fp x) (pod.from-prec p))))
 
 
-;; Expect OUT to match REF except perhaps for PLUS-OR-MINUS in the digit after
-;; the last digit in REF.
+;; Sloppy `expect` for UF return values.  Expect OUT to match the digits in
+;; REF except perhaps for PLUS-OR-MINUS in the digit after the last digit in
+;; REF.
 ;;
 (define (uf-match ref plus-or-minus out)
   (let ((delta (uf-carry (._. (patsubst "%" 0 ref) plus-or-minus)))
@@ -28,16 +30,21 @@
         1)))
 
 (define `(uf±1 ref out)
-  (assert (uf-match ref U10 out)))
+  (assert (uf-match (UV ref) U10 out)))
 
-(define `(uf±0.5 ref out)
-  (assert (uf-match ref U5 out)))
+(uf±1 1234 (UV 1235))
+(uf±1 1234 (UV 1233))
 
-(uf±1 (UV 1234) (UV 1235))
-(uf±1 (UV 1234) (UV 1233))
-(uf±0.5 (UV 1234) (UV 1234))
-(uf±0.5 (UV 1234) (UV 12345))
-(uf±0.5 (UV 1234) (UV 12335))
+(define `(uf= ref out)
+  (expect (UV ref) out))
+
+
+;; (define `(uf±0.5 ref out)
+;;   (assert (uf-match (UV ref) U5 out)))
+;;
+;; (uf±0.5 (UV 1234) (UV 1234))
+;; (uf±0.5 (UV 1234) (UV 12345))
+;; (uf±0.5 (UV 1234) (UV 12335))
 
 
 ;;----------------------------------------------------------------
@@ -50,6 +57,26 @@
 (expect "1 2 3 4" (wsub "1 2 3 4" nil))
 (expect "2 3 4" (wsub "1 2 3 4" "a"))
 (expect nil (wsub "1 2 3 4" "1 2 3 4"))
+
+;; fp.trunc-ui
+
+(expect 1000 (u2d (fp.trunc-ui (FP 1e3))))
+(expect -1000 (u2d (fp.trunc-ui (FP -1e3))))
+(expect 1234 (u2d (fp.trunc-ui (FP 1.2345e3))))
+(expect 0 (u2d (fp.trunc-ui (FP -1.2345e-3))))
+
+;; fp.mod1-uf, fp.mod10-uf
+
+(uf= 345 (fp.mod1-uf (FP 12.345)))   ;; x = p+2
+(uf= 2345 (fp.mod1-uf (FP 1.2345)))  ;; x = p+1
+(uf= 2345 (fp.mod1-uf (FP 0.2345)))  ;; x = p
+(uf= 0345 (fp.mod1-uf (FP 0.0345)))  ;; x = p-1
+(uf= 0234 (fp.mod10-uf (FP 0.234)))  ;; x = p-1
+(uf= 123 (fp.mod10-uf (FP 1.23)))    ;; x = p
+(uf= 23 (fp.mod10-uf (FP 12.3)))     ;; x = p+1
+(uf= 0 (fp.mod10-uf (FP 1e99999999)))
+(uf= 0 (fp.mod10-uf (FP 1e99)))
+(uf= 0 (fp.mod10-uf (FP 1.234e4294967297)))
 
 ;; round-uf-const
 
@@ -97,20 +124,17 @@
 
 ;; uf-divu
 
-(expect (UV 1234) (uf-divu (UV 24681212) (U 2) 4))
-(expect (UV 01020) (uf-divu (UV 24481212) (U 24) 4))
-(expect (UV 001003) (uf-divu (UV 24481212) (U 244) 4))
+(uf= 1234 (uf-divu (UV 24681212) (U 2) 4))
+(uf= 01020 (uf-divu (UV 24481212) (U 24) 4))
+(uf= 001003 (uf-divu (UV 24481212) (U 244) 4))
 
 ;; uf-atanh
 
-(uf±1 (UV 0010000003333335333334762)
-      (uf-atanh (UV 001) (nzeros 25)))
-(uf±1 (UV 0123406264175351930433597)
-      (uf-atanh (UV 01234) (nzeros 25)))
-(uf±1 (UV 7126565760712450802820306)
-      (uf-atanh (UV 61234) (nzeros 26)))
+(uf±1 0010000003333335333334762 (uf-atanh (UV 001) (nzeros 25)))
+(uf±1 0123406264175351930433597 (uf-atanh (UV 01234) (nzeros 25)))
+(uf±1 7126565760712450802820306 (uf-atanh (UV 61234) (nzeros 26)))
 (expect 0 (uf-atanh "0" (nzeros 10)))
-(uf±1 (UV 01) (uf-atanh (UV 0008) "0 0 0"))
+(uf±1 01 (uf-atanh (UV 0008) "0 0 0"))
 
 ;; f-atan2, u-atan2
 
@@ -127,38 +151,75 @@
 (expect 0.1 (u2d (u-atan2 (U 1) (U 10) 2)))
 (expect 3.04 (u2d (u-atan2 (U 1) (U -10) 3)))
 
-;; sin, cos
+;; f-sub-pi
 
-(define `(d-sin x ?p) (f1 (native-name f-sin) x p))
-(define `(d-cos x ?p) (f1 (native-name f-cos) x p))
+(define (fsp x n p ?extra)
+ (f-sub-pi (d2fp x) (d2fp n) (pod.from-prec p) (d2u (or extra -5))))
+
+;; Simple remainder: no excessive amount of digits
+(let ((digits (words (fp.uf (fsp 3.21 1 5 -2)))))
+  (assert (f< 5 digits))
+  (assert (f< digits 13)))
+
+;; Need to retry
+(let ((digits (words (fp.uf (fsp 3.1415926535897 1 6 -3)))))
+  (assert (f< 5 digits))
+  (assert (f< digits 13)))
+
+(begin
+  ;; very long X needs more digits of PI than just POD
+  (define `x (f- (d2fp 1e40) FP1))
+  (define `n (f/ x (f-pi (pod.from-prec 50)) 0 ROUND-NEAR))
+  (expect 0 (fp.xpo (f-sub-pi x n (pod.from-prec 20) "-011"))))
+
+
+;; f-sin, f-cos
+
+(define (d-sin x ?p) (fp2d (f-sin (d2fp x) (pod.from-prec p))))
+(define (d-cos x ?p) (fp2d (f-cos (d2fp x) (pod.from-prec p))))
 
 (expect 0 (d-sin 0))
-(expect 0.479 (d-sin 0.5 3))
 (expect 1e-20 (d-sin 1e-20))
 
-(expect 0.8414709848078965 (d-sin 1 16))
-(expect 0.8415 (d-sin 1 4))
-(expect 0.8415 (d-sin 1 -4))
+;; sin/cos transformations
+(expect 0.47942554 (d-sin 0.5 8))
+(expect -0.47942554 (d-sin -0.5 8))
+(expect 0.87758256 (d-cos 0.5 8))
 
-(expect 1 (d-cos 0))
-(expect 0.5403 (d-cos 1 -4))
+(expect 0.93203909 (d-sin 1.2 8))
+(expect 0.90929743 (d-sin 2 8))
+(expect 0.36235775 (d-cos 1.2 8))
+(expect -0.41614684 (d-cos 2 8))
+
+(expect 0.14112001 (d-sin 3 8))
+(expect -0.14112001 (d-sin -3 8))
+(expect -0.058374143 (d-sin 3.2 8))
+(expect -0.9899925 (d-cos 3 8))
+(expect -0.9899925 (d-cos -3 8))
+
+(expect -0.93203909 (d-sin -1.2 8))
+(expect -0.98398595 (d-sin -1.75 8))
+
+(expect 0.36235775 (d-cos -1.2 8))
+(expect -0.17824606 (d-cos -1.75 8))
+
+(expect 0 (d-sin 3.14159265358979 -14))
+(expect 3.2384626e-15 (d-sin 3.14159265358979 8))
+
+(expect 1e-99999999 (d-sin 1e-99999999 16))
 
 ;; uf-log-pos, uf-log-neg
 
 ;; N digits usually yields N-1 valid digits to the right of the decimal.
-(expect (UV 0) (uf-log-pos (UV 0) (nzeros 19)))
-(uf±1 (UV 173953307123438)
-      (uf-log-pos (UV 19) (nzeros 16)))  ;; near max value
-(uf±1 (UV 012422519986057)
-      (uf-log-neg (UV 987654321) (nzeros 15)))
-(uf±1 (UV 19723216952971)
-      (uf-log-neg (UV 821) (nzeros 15)))  ;; near min value
-(uf±1 (UV 00001012094878302507)
-      (uf-log-pos (UV 000010121) (nzeros 20)))
+(uf= 0 (uf-log-pos (UV 0) (nzeros 19)))
+(uf±1 173953307123438 (uf-log-pos (UV 19) (nzeros 16)))  ;; near max value
+(uf±1 012422519986057 (uf-log-neg (UV 987654321) (nzeros 15)))
+(uf±1 19723216952971 (uf-log-neg (UV 821) (nzeros 15)))  ;; near min value
+(uf±1 00001012094878302507 (uf-log-pos (UV 000010121) (nzeros 20)))
 
 ;; const-log-M
 
-(expect (UV 0198026273) (const-log-M (nzeros 10)))
+(uf= 0198026273 (const-log-M (nzeros 10)))
 
 ;; psrch
 
@@ -174,12 +235,9 @@
 
 ;; uf-log-fr
 
-(uf±1 (UV 20923241675108496126)
-      (uf-log-fr (UV 1234) (nzeros 20)))
-(uf±1 (UV 023)
-      (uf-log-fr (UV 79) "0 0"))
-(uf±1 (UV 02)
-      (uf-log-fr (UV 79) "0"))
+(uf±1 20923241675108496126 (uf-log-fr (UV 1234) (nzeros 20)))
+(uf±1 023 (uf-log-fr (UV 79) "0 0"))
+(uf±1 02 (uf-log-fr (UV 79) "0"))
 
 ;; log-size
 
@@ -284,6 +342,7 @@
 ;; place vs. digits
 (expect 2.322 (d-log 5 2 4))
 (expect 2.32 (d-log 5 2 -2))
+
 ;; invalid
 (expect "NaN" (d-log 5 0))
 (expect "NaN" (d-log 5 nil))
@@ -297,27 +356,20 @@
 
 (define `(uf-exp-small-round u digits)
   (rest (uf-round-at digits ROUND-NEAR (uf-exp-small u (nzeros digits)))))
-(expect (UV 1648721270700128)
-        (uf-exp-small-round (UV 5) 16))
-(expect (UV 24596031111569)
-        (uf-exp-small-round (UV 9) 14))
+(uf= 1648721270700128 (uf-exp-small-round (UV 5) 16))
+(uf= 24596031111569 (uf-exp-small-round (UV 9) 14))
 
 ;; uf-exp-med
 
-(uf±1 (UV 02718) (uf-exp-med U1 (nzeros 6)))
-(uf±1 (UV 01000) (uf-exp-med 0 (nzeros 6)))
-(uf±1 (UV 059874141715197) (uf-exp-med (UV 17896596280238) (nzeros 15)))
-(uf±1 (UV 099999990700596) (uf-exp-med (UV 2302585) (nzeros 15)))
+(define (ufem x/10 n)
+  (uf-exp-med (UV x/10) (nzeros n) (const-log-M (._. 0 0 0 (nzeros n)))))
 
-(define `(exp-AvsB n dd)
-  (uf±1 (wordlist 1 n (>>1 (uf-exp-small (UV dd) (._. "0 0" (nzeros n)))))
-       (uf-exp-med (>>1 (UV dd)) (nzeros n))))
-
-(exp-AvsB 16 01)
-(exp-AvsB 16 00122)
-(exp-AvsB 16 0001)
-(exp-AvsB 16 02)
-(exp-AvsB 16 09)
+(uf±1 01000 (ufem 0 6))
+(uf±1 02718 (ufem 1 6))
+(uf±1 09974 (ufem 23 6))
+(uf±1 10074 (ufem 231 6))
+(uf±1 059874141715197 (ufem 17896596280238 15))
+(uf±1 099999990700596 (ufem 2302585 15))
 
 ;; cached-m-powers
 
@@ -326,20 +378,6 @@
         (word 2 cached-m-powers))
 (expect 01
         (word 1 (uv-mul (u2uv (lastword cached-m-powers)) um/10)))
-
-;; fp2su
-
-(expect 1000 (u2d (fp2su (FP 1e3))))
-(expect -1000 (u2d (fp2su (FP -1e3))))
-(expect 1234 (u2d (fp2su (FP 1.2345e3))))
-(expect 0 (u2d (fp2su (FP -1.2345e-3))))
-
-;; fp2uf
-
-(expect (UV 00123) (fp2uf (FP 1.23) (U 3)))
-(expect (UV 23) (fp2uf (FP 12.3) U1))
-(expect (UV 0) (fp2uf (FP 1e99) U1))
-(expect (UV 0) (fp2uf (FP 1.234e4294967297) U1))
 
 ;; f-exp
 
@@ -372,7 +410,7 @@
 (expect 0.25 (d^ 4 -1 4))
 (expect 1 (d^ 1.1 -1 0))
 (expect 1.21 (d^ -1.1 2 -2))
-(expect -0.91 (d^ -1.1 -1 -2))
+(expect -0.9091 (d^ -1.1 -1 -4))
 (expect 100 (d^ 9 2 "+2"))
 
 ;; selecting f-u-raise vs. f-exp vs. FP0

@@ -468,13 +468,7 @@
 (define (get-pi ?p)
   &public
   (or (foreach (pod (pod.from-prec p))
-        (define `count
-          (repeat-words 0 (pod.size pod U1)))
-
-        (or (patsubst "31%" "3.1%"
-                      (u2d (smash (uf-trim-tz (const-pi count)))))
-            0))
-
+        (d2fp (f-pi pod)))
       "NaN"))
 
 

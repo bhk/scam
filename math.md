@@ -321,7 +321,39 @@ However, scaling based on max(|a|,|b|) offers some advantages:
 
 ## Algorithms
 
-### Powers
+
+### The Exponential Function
+
+Calculation of eˣ is built on the Taylor series expansion:
+
+    eˣ = ∑ [k ≥ 0] xᵏ / k!
+
+Since the series converges well only for small values, we first express `x`
+as a multiple of ln(10) plus a remainder:
+
+    x = i·ln(10) + r₀  ;  i ∈ Integers,  a < ln(10)
+    eˣ = 10ⁱ · eʳ⁰
+
+This yields the exponent of our floating point result, `i`.  We then divide
+`r₀` similarly, expressing it as an integer multiple of a `ln(M)` plus some
+smaller remainder.
+
+    r₀  = j·ln(M) + r₁ ;  j ∈ Integers,  r₁ < ln(M)
+    eᵃ = Mʲ · eʳ¹
+
+We then calculate `eʳ¹` using the series, and multiply it by `Mʲ` to get the
+fractional portion of our floating point result.
+
+We also have to calcluate `ln(10)` and `ln(M)`, but those we cache for later
+computations of similar precision.  Also, we "pre-compute" (compute on first
+call to `exp`) all the powers of M that might be needed, and all of those
+are exact values (and suitable for calculations of any precision.)  M is a
+constant of our choice; the current implementation uses 1.02, yielding
+`ln(M)` of about `0.0198', requiring `floor(ln(10)/ln(1.02))` or 116
+pre-computed powers.
+
+
+### Exponentiation
 
 When integer exponents are used, powers can be computed efficiently using
 this approach:
@@ -338,7 +370,7 @@ This translates easily to a recursive implementation:
        (else (raise-r (* x x) (// n 2)))))
 
 
-## `sin` and `cos`
+### `sin` and `cos`
 
 `sin` and `cos` share an inner loop based on the following
 infinite series:

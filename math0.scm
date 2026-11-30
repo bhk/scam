@@ -458,7 +458,7 @@
 
 ;; Reduce maximum digit value from 81 to 10.
 ;;
-(define `(uf-carry_81_10 u)
+(define (uf-carry_81_10 u)
   (uf-carry_19_10 (uf-xcarry u)))
 
 
@@ -532,7 +532,7 @@
 (define `(uf*0.1 u)  (>>1 u))
 (define `(uf*0.2 u)  (uf*2 (>>1 u)))
 (define `(uf*0.4 u)  (uf*4 (>>1 u)))
-(define `(uf*0.5 a) &public (subst "11" "2" "1 0" " 011111" "2" 1 (.. a " 0")))
+(define (uf*0.5 a) &public (subst "11" "2" "1 0" " 011111" "2" 1 (.. a " 0")))
 
 (define `(uf*0.3_10 u) (uf-carry_27_10 (>>1 (subst 1 111 u))))
 (define `(uf*0.7_10 u) (uf-carry_81_10 (>>1 (subst 1 1111111 u))))
@@ -907,6 +907,7 @@
 ;; Divide X by two, rounding up in last digit if odd.
 ;;
 (define `(uf/2 x)
+  &public
   (subst "11" "2" "1 0" " 011111" "2" 1 x))
 
 
