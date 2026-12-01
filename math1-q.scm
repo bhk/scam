@@ -418,18 +418,10 @@
 ;; f-fix
 ;;--------------------------------
 
-;; uf-fix
-
-(expect (UV 12300) (uf-fix (UV 123) 5))
-(expect (UV 123) (uf-fix (UV 123) 3))
-(expect (UV 12) (uf-fix (UV 123) 2))
-(expect nil (uf-fix (UV 123) 0))
-(expect nil (uf-fix (UV 123) nil))
-
 ;; f-fix
 
 (define (ff xd wd pd)
-  (f-fix (FP xd) wd pd (d2u pd)))
+  (f-fix (FP xd) (or wd 0) (or pd 0)))
 
 
 ;; left of decimal: exp>0

@@ -40,6 +40,27 @@
   (subst (.. suffix 2) "" (.. u 2)))
 
 
+;; Convert a multi-digit UV number to a single string of 1's where the count
+;; of 1's equals the value of the multi-digit number.
+;;
+(define (tally uv)
+  &public
+  (if (word 2 uv)
+      (tally (.. (subst 1 T10 (word 1 uv)) (rest uv)))
+      (subst 0 nil uv)))
+
+
+;; Return a list with U words, all "0".  U may have digits larger than 9.
+;;
+(define (u-zeros u)
+  &public
+  (if (filter-out "-% 0" u)
+      (subst 1 " 0"
+             (if (findstring "10" u)
+                 (tally (subst "0" " 0" u))
+                 (subst 0 nil u)))))
+
+
 ;;--------------------------------
 ;; PREC and POD
 ;;--------------------------------
@@ -186,6 +207,41 @@
 
 
 (declare (u2fp u ?exp ?sgn ?ufrac))
+
+
+;; Return value of `(trunc X)` as a UI value (signed, U-encoded).
+;;
+(define (fp.trunc-ui x)
+  &public
+  (if (n>0? (fp.xpo x))
+      (.. (findstring "-" (fp.sign x))
+          (smash (subst 9 nil (filter "0%" (join (u-zeros (fp.xpo x))
+                                                 (subst 0 9 (fp.uf x)))))))
+      0))
+
+
+;; Return (X / 10ᵖ) mod 1.  Result is UF fraction.
+;;
+(define (fp.mod1-uf x ?mod10)
+  &public
+  (define `pos (fp.xpo x))
+  (define `uf (.. mod10 (fp.uf x)))
+  (define `uf<<1 (nth-rest (if mod10 3 4) x))
+
+  (if (n>0? pos)
+      ;; Avoid using POS as word index if it's too large.
+      ;; (word 1 LIST) == (word 4294967297 LIST) in some `make` builds.
+      (or (if (not (word 9 (spread pos)))
+              (nth-rest (u2d pos) uf<<1))
+          0)
+      (native-strip (._. (u-zeros (abs pos)) uf))))
+
+
+;; Return (X / 10ᵖ) mod 10.  Result is UF fraction, remainder/10.
+;;
+(define `(fp.mod10-uf x)
+  &public
+  (fp.mod1-uf x "0 "))
 
 
 ;; Validate U-encoded string and convert to normalized FP format.
@@ -357,27 +413,6 @@
    (x
     ;; return NIL when X is NIL
     FP0)))
-
-
-;; Convert a multi-digit UV number to a single string of 1's where the count
-;; of 1's equals the value of the multi-digit number.
-;;
-(define (tally uv)
-  &public
-  (if (word 2 uv)
-      (tally (.. (subst 1 T10 (word 1 uv)) (rest uv)))
-      (subst 0 nil uv)))
-
-
-;; Return a list with U words, all "0".  U may have digits larger than 9.
-;;
-(define (u-zeros u)
-  &public
-  (if (filter-out "-% 0" u)
-      (subst 1 " 0"
-             (if (findstring "10" u)
-                 (tally (subst "0" " 0" u))
-                 (subst 0 nil u)))))
 
 
 (define (f+x ae as af be bs bf)
@@ -680,54 +715,27 @@
 ;;--------------------------------
 
 
-;; Return LEN digits of UF, extending with zeros on the right as necessary.
-;; LEN is a non-negative decimal integer.  If LEN=0 or nil, empty string is
-;; returned.
+;; Make LIST N words long or longer, prepending WORDs if necessary.
+(define (extend-left list n word)
+  (._. (filter word (join (repeat-words word n) list))
+       list))
+
+
+;; Format number as a fixed-width decimal
+;; MIN = minimum width (padding is spaces on left)
+;; DEC = digits to the right of the decimal
 ;;
-(define (uf-fix uf len)
+(define (f-fix x ?min ?dec)
   &public
-  (if (n>0? len)
-      (wordlist 1 len
-                (._. uf (if (word len uf) nil (repeat-words 0 len))))))
+  (define `right
+    (subst 00 0 (join (repeat-words 0 dec)
+                      (wordlist 1 dec (fp.mod1-uf x)))))
+  (define `left
+    (spread (fp.trunc-ui x)))
 
-
-;; Pad LST on left with repetitions of W until length is LEN or greater.
-;;
-(define (lpad lst w len)
-  (._. (nth-rest (words (._. lst 0)) (repeat-words w len))
-      lst))
-
-
-;; X = number to format as fixed-point
-;; DW = minimum width of field [decimal]
-;; DP = number of digits after the decimal point [decimal]
-;; UP = (d2u DP)
-;;
-(define (f-fix x dw dp up)
-  &public
-  (define `uf (fp.uf x))
-  (define `ue (fp.xpo x))
-
-  (define `digits
-    (foreach (de (u2d ue))
-      (define `(umin ua ub)
-        (if (u< ua ub) ua ub))
-
-      ;; FRAC = digits to the right of the decimal point
-      (define `frac
-        (if (n>0? de)
-            (nth-rest de (fp.uf<<1 x))
-            ;; Pad with -E zeros on left... but watch out for VERY big -E.
-            (._. (u-zeros (umin (abs ue) up))
-                 uf)))
-
-      (.. (or (uf-fix uf de) 0)                    ; left of decimal
-          (if (n>0? dp)
-              (.. " . " (uf-fix frac dp))))))      ; right of decimal
-
-  (define `text
+  (define `chars
     (if x
-        (._. (filter "-" x) digits)
+        (u2d (._. left (if (n>0? dec) (._.  "." right))))
         "N a N"))
 
-  (u2d (concat-vec (lpad text [" "] dw))))
+  (subst " " nil "_" " " (extend-left chars min "_")))

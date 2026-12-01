@@ -585,14 +585,13 @@
 ;;     less than or equal to zero, no decimal point is included,.
 ;;
 (define (format-fixed x ?min-width ?decimals)
-  &public
+  ;; validate arguments
   (foreach (fmt (d2u (.. (or min-width 0) ":" (or decimals 0))))
     (define `pod (.. "-" (word 2 (subst ":" " " fmt))))
     (if (filter ":" (subst 0 nil 1 nil fmt))
         (f-fix (f-round (d2fp x) pod ROUND-NEAR)
                min-width
-               decimals
-               pod)
+               decimals)
         "[INVALID_FORMAT]")))
 
 

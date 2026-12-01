@@ -23,16 +23,6 @@
        (u>= (fp.xpo x) (d2u (words (uf-trim-tz (fp.uf x)))))))
 
 
-;; Return value of `(trunc X)` as a UI value (signed, U-encoded).
-;;
-(define (fp.trunc-ui x)
-  (if (n>0? (fp.xpo x))
-      (.. (findstring "-" (fp.sign x))
-          (smash (subst 9 nil (filter "0%" (join (u-zeros (fp.xpo x))
-                                                 (subst 0 9 (fp.uf x)))))))
-      0))
-
-
 ;; add one or two 1's to the magnitude of a U-encoded integer
 (define `(ui-bump u ones)
   (or (filter-out (.. "%" T10) (.. u ones))
@@ -60,34 +50,6 @@
   (>>1 (if (pod.place pod)
            (place-zeros pod)
            (nzeros pod))))
-
-
-
-;; see fp.mod1-uf & fp.mod10-uf
-(define (xfp2uf x ?mod10)
-  (define `pos (fp.xpo x))
-  (define `uf (.. mod10 (fp.uf x)))
-  (define `uf<<1 (nth-rest (if mod10 3 4) x))
-
-  (if (n>0? pos)
-      ;; Avoid using POS as word index if it's too large.
-      ;; (word 1 LIST) == (word 4294967297 LIST) in some `make` builds.
-      (or (if (not (word 9 (spread pos)))
-              (nth-rest (u2d pos) uf<<1))
-          0)
-      (native-strip (._. (u-zeros (abs pos)) uf))))
-
-
-;; Return (X / 10ᵖ) mod 1.  Result is UF fraction.
-;;
-(define `(fp.mod1-uf x)
-  (xfp2uf x))
-
-
-;; Return (X / 10ᵖ) mod 10.  Result is UF fraction, remainder/10.
-;;
-(define `(fp.mod10-uf x)
-  (xfp2uf x "0 "))
 
 
 ;; Return first N digits of C, rounded to NEAREST unit in the last digit, or
