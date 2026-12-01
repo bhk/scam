@@ -145,29 +145,29 @@
 
 ;; Construct an FP number
 ;;
-(define `(make-fp exp sgn frac)
+(define `(fp.ctor exp sgn frac)
   &public
   (._. exp sgn frac))
 
 
 ;; Construct a normalized FP number
 ;;
-(define (make-fp-norm exp sign uf)
+(define (fp.new exp sign uf)
   &public
   (if (filter 0 (word 1 uf))
       (if (findstring 1 (word 2 uf))
           ;; fast path for common case
-          (make-fp (u-1 exp) sign (rest uf))
+          (fp.ctor (u-1 exp) sign (rest uf))
           (if (not (findstring 1 uf))
               FP0
               (let ((zeros (subst "001" "0 01" (smash uf)))
                     (sign sign)
                     (exp exp))
-                (make-fp (u-sub-m exp (u-add-ones 0 (subst 0 1 (word 1 zeros))))
+                (fp.ctor (u-sub-m exp (u-add-ones 0 (subst 0 1 (word 1 zeros))))
                          sign
                          (or (native-strip (spread (rest zeros))) 0)))))
       (if uf
-          (make-fp exp sign uf)
+          (fp.ctor exp sign uf)
           "0 + 0")))
 
 
@@ -175,7 +175,7 @@
 ;; (Evaluates X multiple times.)
 ;;
 (define `(f-norm-m x)
-  (make-fp-norm (fp.xpo x) (fp.sign x) (fp.uf x)))
+  (fp.new (fp.xpo x) (fp.sign x) (fp.uf x)))
 
 
 ;; Normalize X with fast path for already-normalized.
@@ -198,12 +198,12 @@
 ;; next higher digit after rounding.  Here either increment the exponent OR
 ;; shift the FRAC to multiply by 10.
 ;;
-(define (make-fp<<1 exp sgn frac>>1)
+(define (fp.ctor<<1 exp sgn frac>>1)
   (if (filter 0 (word 1 frac>>1))
       (if (filter 0 (word 2 frac>>1))
-          (make-fp-norm exp sgn (rest frac>>1))
-          (make-fp exp sgn (or (rest frac>>1) 0)))
-      (make-fp (u+1 exp) sgn frac>>1)))
+          (fp.new exp sgn (rest frac>>1))
+          (fp.ctor exp sgn (or (rest frac>>1) 0)))
+      (fp.ctor (u+1 exp) sgn frac>>1)))
 
 
 (declare (u2fp u ?exp ?sgn ?ufrac))
@@ -260,9 +260,9 @@
             (if (or n-exp (word 10 (spread u)) (filter "00%" (.. u "0")))
                 (u-add-ones (or n-exp 0) (subst 1 nil 0 1 u))
                 (.. "0" (subst 1 nil 0 1 u))))
-          (make-fp-norm exp
-                        (or n-sign "+")
-                        (native-strip (.. (spread u) n-frac))))))
+          (fp.new exp
+                  (or n-sign "+")
+                  (native-strip (.. (spread u) n-frac))))))
 
    ;; Remove exponent
    ((findstring "E" (subst "e" "E" u))
@@ -400,10 +400,10 @@
         (if (filter "-%" num-digits)
             ;; Rounding place is to the left of EXP => 0 unless mode=CEILING
             (if (filter ROUND-AWAY uns-mode)
-                (make-fp (u+1 pod) (fp.sign x) "01")
+                (fp.ctor (u+1 pod) (fp.sign x) "01")
                 FP0)
             ;; num-digits 0 or greater
-            (make-fp<<1 (fp.xpo x)
+            (fp.ctor<<1 (fp.xpo x)
                         (fp.sign x)
                         (uf-round-at num-digits uns-mode (fp.uf x)))))))
 
@@ -429,7 +429,7 @@
 
    ((filter as bs)
     ;; sign is same => add
-    (make-fp<<1 ae as (uf-add (>>1 af) (>>1 (.. b-pad bf)))))
+    (fp.ctor<<1 ae as (uf-add (>>1 af) (>>1 (.. b-pad bf)))))
 
    (else
     ;; difference
@@ -466,7 +466,7 @@
   (define `exp (u+ (fp.xpo a) (fp.xpo b)))
   (define `sgn (sign-mul (fp.sign a) (fp.sign b)))
   (define `m (uv-mul (fp.uf a) (fp.uf b)))
-  (and a b (make-fp-norm exp sgn m)))
+  (and a b (fp.new exp sgn m)))
 
 
 ;; Return X².
@@ -499,9 +499,9 @@
            FP0
            ;; Compute and round even when digits==0, because rounding can
            ;; carry into the last digit place.
-           (f-round (make-fp-norm exp
-                                  (sign-mul (fp.sign x) (fp.sign y))
-                                  (uv-mul (digits-from x) (digits-from y)))
+           (f-round (fp.new exp
+                            (sign-mul (fp.sign x) (fp.sign y))
+                            (uv-mul (digits-from x) (digits-from y)))
                     pod ROUND-NEAR))))))
 
 
@@ -564,11 +564,11 @@
               ;; Rounding place is to the left of Q.EXP
               ;; result = 0 unless uns-mode=AWAY
               (if (filter ROUND-AWAY uns-mode)
-                  (make-fp (u+1 pod) q.sgn "01")
+                  (fp.ctor (u+1 pod) q.sgn "01")
                   FP0)
 
               ;; Non-negative num-digits
-              (make-fp<<1 q.exp q.sgn (uf-div x.uf y.uf num-digits uns-mode)))))))))
+              (fp.ctor<<1 q.exp q.sgn (uf-div x.uf y.uf num-digits uns-mode)))))))))
 
 
 ;; called from `op`
@@ -612,12 +612,12 @@
     a)
 
    (else
-    (make-fp-norm (fp.xpo b)
-                  (fp.sign a)
-                  (uf-div (>>1 (fp.uf a))
-                          (fp.uf b)
-                          (u2d (u-sub-m (u+1 (fp.xpo a)) (fp.xpo b)))
-                          ROUND-REMAINDER)))))
+    (fp.new (fp.xpo b)
+            (fp.sign a)
+            (uf-div (>>1 (fp.uf a))
+                    (fp.uf b)
+                    (u2d (u-sub-m (u+1 (fp.xpo a)) (fp.xpo b)))
+                    ROUND-REMAINDER)))))
 
 
 ;; called from `op`
@@ -648,12 +648,12 @@
             (n n))
         (if (findstring 1 (subst tr nil n))
             ;; round magnitude up
-            (make-fp<<1 (fp.xpo tr)
+            (fp.ctor<<1 (fp.xpo tr)
                         (fp.sign tr)
                         (uf-carry (>>1 (.. (fp.uf tr) 1))))
             tr))
       (if (findstring 1 (fp.uf n))
-          (make-fp "01" (fp.sign n) "01")
+          (fp.ctor "01" (fp.sign n) "01")
           (if n FP0))))
 
 

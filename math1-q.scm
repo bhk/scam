@@ -13,7 +13,7 @@
 ;; Construct an FP number from decimal without normalizing
 ;;
 (define (DFP exp m)
-  (make-fp (U exp)
+  (fp.ctor (U exp)
            (or (findstring "-" m) "+")
            (UV (subst "-" nil m))))
 
@@ -98,15 +98,15 @@
 ;; if: EXP in -5..21
 (expect 0.000001 (fp2d (FP 1e-6)))
 (expect 100000000000000000000 (fp2d (FP 1e20)))
-(expect 123 (fp2d (make-fp (U 3) "+" (UV 123))))
-(expect 120 (fp2d (make-fp (U 3) "+" (UV 12000))))
-(expect 123.4 (fp2d (make-fp (U 3) "+" (UV 1234))))
+(expect 123 (fp2d (fp.ctor (U 3) "+" (UV 123))))
+(expect 120 (fp2d (fp.ctor (U 3) "+" (UV 12000))))
+(expect 123.4 (fp2d (fp.ctor (U 3) "+" (UV 1234))))
 ;; if EXP not in -5..21
 (expect 1e-7 (fp2d (FP 1e-7)))
 (expect 9.99e-7 (fp2d (FP 9.99e-7)))
 (expect 1e+21 (fp2d (FP 1e21)))
-(expect 1e+99 (fp2d (make-fp (U 100) "+" (UV 1))))
-(expect 1.23e+100 (fp2d (make-fp (U 101) "+" (UV 123000))))
+(expect 1e+99 (fp2d (fp.ctor (U 100) "+" (UV 1))))
+(expect 1.23e+100 (fp2d (fp.ctor (U 101) "+" (UV 123000))))
 ;; cond: fp & else
 (expect "NaN" (fp2d nil))
 (expect 0 (fp2d "-011 + 0 0 0 0"))

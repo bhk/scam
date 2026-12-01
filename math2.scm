@@ -247,7 +247,7 @@
 
 (define (f-pi pod)
   &public
-  (make-fp U1 "+" (const-pi (pod-to-count pod))))
+  (fp.ctor U1 "+" (const-pi (pod-to-count pod))))
 
 
 ;; Compute atan(UFM)
@@ -256,7 +256,7 @@
   (define `small-count
     (._. count (if count-lz (uf-get-lz ufm))))
 
-  (make-fp-norm "0" "+" (uf-atan ufm small-count)))
+  (fp.new "0" "+" (uf-atan ufm small-count)))
 
 
 ;; Compute atan(FX / FY)
@@ -299,7 +299,7 @@
                   ;; atan(x) = π/4 - atan(a) where a = (1-x)/(x+1))
                   ;; Here we know the result will not have leading zeros, so
                   ;; we can ignore the pod-is-digits case.
-                  (let& ((π/4 (make-fp "0" "+" (rest (uf*0.25 (const-pi count)))))
+                  (let& ((π/4 (fp.ctor "0" "+" (rest (uf*0.25 (const-pi count)))))
                          (a (f/ (f-sub-m FP1 fm)
                                 (f+ fm FP1)
                                 (pod+1 pod)
@@ -316,10 +316,10 @@
              (f+ (if (filter "|/" flips)
                      theta
                      (subst " +" " -" theta))
-                  (make-fp-norm U1 "+" (if (filter "|" flips)
-                                             (const-pi small-count)
-                                             (uf*0.5 (const-pi small-count)))))
-              theta)))))))
+                 (fp.new U1 "+" (if (filter "|" flips)
+                                    (const-pi small-count)
+                                    (uf*0.5 (const-pi small-count)))))
+             theta)))))))
 
 
 ;; Called from `op`
@@ -426,11 +426,11 @@
                 (zeros (u-zeros loop-digits))
                 (is-sin is-sin))
             (if is-sin
-                (make-fp-norm 0 sign (uf-circ-loop U2 x x² zeros))
+                (fp.new 0 sign (uf-circ-loop U2 x x² zeros))
                 (f-sub-m
                  FP1
-                 (make-fp-norm 0 "+" (uf-circ-loop U3 (uf*0.5 x²) x²
-                                                   zeros))))))))
+                 (fp.new 0 "+" (uf-circ-loop U3 (uf*0.5 x²) x²
+                                             zeros))))))))
 
    (else
     ;; Find nearest multiple of pi/2
@@ -876,7 +876,7 @@
 
     (if count
         ;; Compute i = x // log(10))
-        (let ((ln10 (make-fp U1 "+" (const-log-10 ln10-ct)))
+        (let ((ln10 (fp.ctor U1 "+" (const-log-10 ln10-ct)))
               (x x) (count count))
           (let ((i (f/ x ln10 "0" ROUND-FLOOR))
                 (x x) (count count) (ln10 ln10))
@@ -891,7 +891,7 @@
             ;; The largest result we expect from uf-exp-med is ~10.  The
             ;; exact value should always be less than 10, imprecision
             ;; in calculating e^r could yield 10.
-            (make-fp-norm exp "+" (uf-exp-med r0 (>>1 count) lnM))))
+            (fp.new exp "+" (uf-exp-med r0 (>>1 count) lnM))))
         FP0))
 
   (and x
