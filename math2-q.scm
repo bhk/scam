@@ -100,8 +100,9 @@
 
 ;; get-uf-const
 
-(define (guc-func n-count)
-  (UV 0123499999999998))
+(define (guc-func count)
+  (wordlist 1 (words (._. 0 0 count))
+            (UV 012349999999999888888888888888888888888)))
 
 (define (guc n)
   (get-uf-const (native-name guc-func) (nzeros n)))
@@ -121,6 +122,9 @@
 (expect 18 (words guc-func/c))
 (expect (guc 5) (UV 01235))
 (expect 18 (words guc-func/c))
+;; increase size by at least 50%
+(expect (guc 19) (UV 0123499999999998889))
+(expect 27 (words guc-func/c))
 
 ;; uf-divu
 

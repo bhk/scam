@@ -92,9 +92,12 @@
   (or (round-uf-const (native-var value-var) count)
       (if (word 1 count)
           (begin
-            (set-native count-var
-                        (patsubst "%" 0 (._. "0 0 0 0 0"
-                                             (join count (native-var count-var)))))
+            ;; jump to min(requested + 5, previous * 1.5)
+            (define `new-count
+              (patsubst "%" 0
+                        (join (._. "0 0 0 0 0" count)
+                              (subst "0 0" "0 0 0" (native-var count-var)))))
+            (set-native count-var new-count)
             (set-native value-var (compute-value (native-var count-var)))
             (get-uf-const fname count)))))
 
