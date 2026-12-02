@@ -24,22 +24,6 @@
   (if (findstring sign-a sign-b) "+" "-"))
 
 
-;; U-strings cannot contain 2; they have been converted to "011".
-(define `(u-begins? prefix u)
-  (findstring (.. 2 prefix) (.. 2 u)))
-
-
-(define `(u-rm-prefix prefix u)
-  (subst (.. 2 prefix) "" (.. 2 u)))
-
-
-;; Remove SUFFIX from the end of U if U ends with SUFFIX.  Otherwise,
-;; concatenate "2" to U.
-;;
-(define `(u-rm-suffix suffix u)
-  (subst (.. suffix 2) "" (.. u 2)))
-
-
 ;; Convert a multi-digit UV number to a single string of 1's where the count
 ;; of 1's equals the value of the multi-digit number.
 ;;
@@ -206,9 +190,6 @@
       (fp.ctor (u+1 exp) sgn frac>>1)))
 
 
-(declare (u2fp u ?exp ?sgn ?ufrac))
-
-
 ;; Return value of `(trunc X)` as a UI value (signed, U-encoded).
 ;;
 (define (fp.trunc-ui x)
@@ -244,13 +225,37 @@
   (fp.mod1-uf x "0 "))
 
 
-;; Validate U-encoded string and convert to normalized FP format.
-;; Return NIL if the number is not properly formatted.
+;; Convert a valid UI value (signed, U-encoded) to an FP value.  Valid
+;; means: no extraneous characters, no extraneous leading zeros, and just
+;; one optinal `-` prefix.
+;;
+(define (ui2fp i)
+  &public
+  (define `exp
+    (u-carry-all (.. 0 (subst "-" nil 1 nil 0 1 i))))
+  (if (findstring 1 i)
+      (._. exp (subst "0" " 0" (patsubst "0%" "+0%" i)))
+      FP0))
+
+
+;; Parse and validate the text form of an FP value.  X is U-encoded text, in
+;; which digits have been converted to unary, but other non-digit text may
+;; appear.
+;;
+;; The result is an FP value, or NIL if the input is not properly formatted.
 ;;
 ;; Syntax for valid numbers:   "-"? DIGITS ("." DIGITS)? ([Ee] SIGN? DIGITS)?
 ;;
 (define (u2fp u ?n-exp ?n-sign ?n-frac)
   &public
+  ;; U-strings cannot contain 2; they have been converted to "011".
+  (define `(u-begins? prefix u)
+    (findstring (.. 2 prefix) (.. 2 u)))
+  (define `(u-rm-prefix prefix u)
+    (subst (.. 2 prefix) "" (.. 2 u)))
+  (define `(u-rm-suffix suffix u)
+    (subst (.. suffix 2) "" (.. u 2)))
+
   (cond
    ;; simple integer
    ((not (non-digit? u))
@@ -507,7 +512,7 @@
 
 ;; Called from `op`.
 (define (u*~ x y pod)
-  (fp2u (f*~ (u2fp x) (u2fp y) pod)))
+  (fp2u (f*~ (ui2fp x) (ui2fp y) pod)))
 
 
 ;; Divide X by Y.
@@ -573,7 +578,7 @@
 
 ;; called from `op`
 (define (u/ x y pod mode)
-  (fp2u (f/ (u2fp x) (u2fp y) pod mode)))
+  (fp2u (f/ (ui2fp x) (ui2fp y) pod mode)))
 
 
 ;; Return the remainder after flooring division:  R = A - B*floor(A/B)
@@ -623,7 +628,7 @@
 ;; called from `op`
 (define (u-mod x y)
   (if (findstring "-" (.. x y))
-      (fp2u (f-mod (u2fp x) (u2fp y)))
+      (fp2u (f-mod (ui2fp x) (ui2fp y)))
       (or (u-div-uns x y ROUND-REMAINDER)
           NaN)))
 

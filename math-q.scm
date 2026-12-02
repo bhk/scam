@@ -42,25 +42,31 @@
 ;; Binary Operators
 ;;--------------------------------
 
-;; `op` error cases
+;; `op` error cases and dispatch
 
-(define (u-ec x y) "011")
-(define (f-ec x y) (and x y "0 + 011"))
-(define (ec x y) (op "-ec" x y))
+(define (u-opd x y) "01")
+(define (f-opd x y) (and x y "01 + 011"))
+(define (opd x y) (op "-opd" x y))
 
-(expect NaN (ec NaN 1))
-(expect NaN (ec nil 1))
-(expect NaN (ec 1 nil))
-(expect NaN (ec "-" 1))
-(expect NaN (ec "--" 1))
-(expect NaN (ec "- 0" 1))
-(expect NaN (ec "1 " 1))
-(expect NaN (ec "01" " 01"))
-(expect NaN (ec "01" "01 "))
-(expect NaN (ec "01" "- 01"))
-(expect NaN (ec " 01" "01"))
-(expect NaN (ec "01 " "01"))
-(expect NaN (ec "- 01" "01"))
+(expect NaN (opd NaN 1))
+(expect NaN (opd nil 1))
+(expect NaN (opd 1 nil))
+(expect NaN (opd "-" 1))
+(expect NaN (opd "--" 1))
+(expect NaN (opd "- 0" 1))
+(expect NaN (opd "1 " 1))
+(expect NaN (opd "01" " 01"))
+(expect NaN (opd "01" "01 "))
+(expect NaN (opd "01" "- 01"))
+(expect NaN (opd " 01" "01"))
+(expect NaN (opd "01 " "01"))
+(expect NaN (opd "- 01" "01"))
+
+(expect 1 (opd 0 -1))
+(expect 1 (opd -0 1234))
+(expect 2 (opd 00 1))
+(expect 2 (opd 0.0 1))
+(expect 2 (opd 00.0 1))
 
 ;; verify computed function names
 

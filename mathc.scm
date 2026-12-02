@@ -33,7 +33,10 @@
   (or (c.has-real? c) (c.has-im? c)))
 
 
-;; Convert decimal to "C" format.  Returns nil on error.
+;; Parse and validate text form of a C value.  X is U-encoded text, in which
+;; digits have been converted to unary but other non-digit text may appear.
+;;
+;; Returns a C value, or NIL when the input is not a valid number.
 ;;
 (define (u2c x)
   &public

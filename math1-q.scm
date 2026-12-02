@@ -28,12 +28,6 @@
 (assert (non-digit? 2))
 (expect nil (non-digit? "01"))
 
-;; u-begins, u-rm-prefix, u-rm-suffix
-
-(assert (u-begins? "011" "0111"))
-(expect "  abc " (u-rm-prefix " 0 0 0 " " 0 0 0   abc "))
-(expect "  abc " (u-rm-suffix " 0 0 0 " "  abc  0 0 0 "))
-
 ;; f-norm
 
 (expect "01 + 01"    (f-norm "011 + 0 01"))
@@ -42,6 +36,13 @@
 (expect "-011 + 01"  (f-norm "-01 + 0 01"))
 (expect "-0111 - 01" (f-norm "01 - 0 0 0 0 01"))
 (expect "-0100 - 01" (f-norm (.. "01 - " (repeat-words 0 101) " 01")))
+
+;; ui2fp
+
+(expect (FP 0) (ui2fp 0))
+(expect (FP -0) (ui2fp -0))
+(expect (FP 12345) (ui2fp (U 12345)))
+(expect (FP -12345) (ui2fp (U -12345)))
 
 ;; u2fp
 

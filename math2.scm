@@ -324,7 +324,7 @@
 
 ;; Called from `op`
 (define (u-atan2 y x pod)
-  (fp2u (f-atan2 (u2fp y) (u2fp x) pod)))
+  (fp2u (f-atan2 (ui2fp y) (ui2fp x) pod)))
 
 
 ;; Compute X - N·π
@@ -701,12 +701,12 @@
       ;; 0.102 < X < 1
       (f+ (if (findstring 1 exp)
               (f* (.. "01 + " log-10*0.1)
-                  (u2fp exp))
+                  (ui2fp exp))
               FP0)
           (.. "01 - " log-frac*0.1))
       ;; 0.1 <= X <= 0.102
       (f+ (f* (.. "01 + " log-10*0.1)
-              (u2fp (u-sub-m exp U1)))
+              (ui2fp (u-sub-m exp U1)))
           (.. "0 + " (uf-log-pos (rest uf) (>>1 count))))))
 
 
@@ -780,7 +780,7 @@
 
 ;; Called from `op`
 (define (u-log x b pod)
-  (fp2u (f-log (u2fp x) (u2fp b) pod)))
+  (fp2u (f-log (ui2fp x) (ui2fp b) pod)))
 
 
 ;;--------------------------------
@@ -928,7 +928,7 @@
 
   ;; exponent of result + one or two digits for more accuracy
   (define `xpo
-    (u+ (fp.trunc-ui (f* fy (u2fp (fp.xpo fx))))
+    (u+ (fp.trunc-ui (f* fy (ui2fp (fp.xpo fx))))
         (if (filter "-" (fp.sign fy))
             U2
             U1)))
@@ -955,7 +955,7 @@
     (define `can-raise?
       (and (filter "+" (fp.sign fy))
            (fp-is-int? fy)
-           (f< result-digits (u2fp (u*10 udigits)))))
+           (f< result-digits (ui2fp (u*10 udigits)))))
 
     (and
      fx fy pod
@@ -988,5 +988,5 @@
        ;; U>=0), result will be exact, so use f-u-raise, which is faster.
        (if (filter "0 -0" y)
            FP0
-           (f-round (f-u-raise (u2fp x) y) pod ROUND-NEAR))
-       (f^ (u2fp x) (u2fp y) pod))))
+           (f-round (f-u-raise (ui2fp x) y) pod ROUND-NEAR))
+       (f^ (ui2fp x) (ui2fp y) pod))))

@@ -134,8 +134,9 @@
    (foreach (pair (d2u-macro (subst " " "?" (.. x ":" y))))
      (define `ux (filter-out ":%" (subst ":" " :" pair)))
      (define `uy (word 2 (subst ":" ": " pair)))
-     ;; At least one digit, and no non-digit characters except leading "-"?
-     (if (filter 99 (subst ":-" ":" ":0" 9 1 nil 0 nil (.. ":" pair)))
+     ;; See if both UX and UY are normalized: non-nil, contain only digits
+     ;; and maybe one "-", and no extraneous leading zero
+     (if (filter 99 (subst ":-" ":" ":0" 9 90 nil 1 nil 0 nil (.. ":" pair)))
          ;; unsigned integer
          (native-call ufn ux uy pod arg4)
          ;; not simple unsigned integers
