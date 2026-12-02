@@ -153,8 +153,8 @@
 (define (op name x y ?pod ?arg4)
   (op-macro name x y pod nil arg4))
 
-(define `(op-cmp name x y pod)
-  (op-macro name x y pod 1))
+(define `(op-cmp name x y)
+  (op-macro name x y nil 1))
 
 
 (define (num-reduce opfn v)
@@ -207,7 +207,7 @@
 
 
 (define (cmp x y)
-  (op-cmp "-cmp" x y nil))
+  (op-cmp "-cmp" x y))
 
 
 ;;--------------------------------

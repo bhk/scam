@@ -4,48 +4,77 @@
 (require "mathc.scm" &private)
 
 ;;----------------------------------------------------------------
-;; Tests
+;; Utilities
 ;;----------------------------------------------------------------
-
-;; make-c, c.real, c.imag
-
-(expect 1230 (fp2d (c.real (make-c (d2fp 1.23e3) (d2fp 3.21e1)))))
-(expect 32.1 (fp2d (c.imag (make-c (d2fp 1.23e3) (d2fp 3.21e1)))))
-
-;; u2c
 
 (define (d2c x)
   (u2c (d2u x)))
 
-(define `(dc a b)
-  (make-c (d2fp a) (d2fp b)))
+(define (c2d z)
+  (u2d (c2u z)))
 
-(expect (dc 1.23 0) (d2c 1.23))
-(expect (dc -12.3 0) (d2c -1.23e+1))
-(expect (dc -0.123 0) (d2c -1.23e-1))
+;; _op1 & _op2: complex-specific versions of `f1` and `op`
 
-(expect (dc 0 1) (d2c "i"))
-(expect (dc 0 1) (d2c "+i"))
-(expect (dc 0 -1) (d2c "-i"))
-(expect (dc 0 1) (d2c "+1i"))
-(expect (dc 0 1) (d2c 1i))
-(expect (dc 0 -1) (d2c -1i))
-(expect (dc 0 -1.23) (d2c -1.23e-0i))
-(expect (dc 0 -12.3) (d2c -1.23e+1i))
+(define (_op1 name x ?p ?arg4)
+  (declare (c))
+  (let ((z (d2c x)))
+    (c2d (native-call (.. (native-name c) name)
+                      (c.a z) (c.b z)
+                      (pod.from-prec p)
+                      arg4))))
 
-(expect (dc 1.23 1) (d2c 1.23+i))
-(expect (dc 1.23 -1) (d2c 1.23-i))
-(expect (dc 1.23 1) (d2c 1.23+1i))
-(expect (dc 1.23 -1) (d2c 1.23-1i))
-(expect (dc 1.23 1.0) (d2c 1.23E-0+1.0e+0i))
-(expect (dc -1.23 -1.0) (d2c -1.23e+0-1.0E-0i))
+(define `(_op2-macro name x y p is-cmp arg4)
+  (declare (c))
+  (let ((cx (d2c x))
+        (cy (d2c y)))
+    (define `z
+      (native-call (.. (native-name c) name)
+                   (c.a cx) (c.b cx)
+                   (c.a cy) (c.b cy)
+                   (pod.from-prec p)
+                   arg4))
+    (if is-cmp z (c2d z))))
+
+(define (_op2 name x y ?p ?arg4) (_op2-macro name x y p nil arg4))
+
+;;----------------------------------------------------------------
+;; Tests
+;;----------------------------------------------------------------
+
+;; c.ctor, c.a, c.b
+
+(expect 1230 (fp2d (c.a (c.ctor (d2fp 1.23e3) (d2fp 3.21e1)))))
+(expect 32.1 (fp2d (c.b (c.ctor (d2fp 1.23e3) (d2fp 3.21e1)))))
+
+;; u2c
+
+(define (C x) (d2c x))
+(define `(dc a b) (c.ctor (d2fp a) (d2fp b)))
+
+(expect (dc 1.23 0) (C 1.23))
+(expect (dc -12.3 0) (C -1.23e+1))
+(expect (dc -0.123 0) (C -1.23e-1))
+
+(expect (dc 0 1) (C "i"))
+(expect (dc 0 1) (C "+i"))
+(expect (dc 0 -1) (C "-i"))
+(expect (dc 0 1) (C "+1i"))
+(expect (dc 0 1) (C 1i))
+(expect (dc 0 -1) (C -1i))
+(expect (dc 0 -1.23) (C -1.23e-0i))
+(expect (dc 0 -12.3) (C -1.23e+1i))
+
+(expect (dc 1.23 1) (C 1.23+i))
+(expect (dc 1.23 -1) (C 1.23-i))
+(expect (dc 1.23 1) (C 1.23+1i))
+(expect (dc 1.23 -1) (C 1.23-1i))
+(expect (dc 1.23 1.0) (C 1.23E-0+1.0e+0i))
+(expect (dc -1.23 -1.0) (C -1.23e+0-1.0E-0i))
 
 ;; c2u
 
-(define (c2d z)
-  (u2d (c2u z)))
 (define (ri2c2d a b)
-  (c2d (make-c (d2fp a) (d2fp b))))
+  (c2d (c.ctor (d2fp a) (d2fp b))))
 
 (expect "NaN" (u2d (c2u nil)))
 (expect 0 (ri2c2d 0 0))
@@ -60,60 +89,110 @@
 
 ;; c-round
 
-(define (dc-round a b p)
-  (c2d (c-round-near (d2fp a) (d2fp b) (pod.from-prec p))))
+(define (_round x ?p ?mode)
+  (_op1 "-round" x p (or mode ROUND-NEAR)))
 
-(expect 1.23 (dc-round 1.2345 0 -2))
-(expect 12300 (dc-round 12345 0 3))
-(expect 0.00123 (dc-round 0.0012345 0 3))
-(expect 1.23 (dc-round 1.2345 0e99 3))
+(expect 12300 (_round 12345 3))
+(expect 0.00012 (_round 0.0001234 2))
+(expect 1.23-2i (_round 1.2345-2i 3))
+(expect 1.23 (_round 1.2345+0e99i 3))
 
-(expect 12300i (dc-round 0 12345 3))
-(expect 0.00123i (dc-round 0 0.0012345 3))
-(expect 1.23i (dc-round 0 1.2345 3))
+(expect 12300i (_round 12345i 3))
+(expect 0.00123i (_round 0.0012345i 3))
+(expect 1.23i (_round 1.2345i 3))
 
-(expect 1.2+3.2i (dc-round 1.23 3.21 -1))
-(expect 100+i (dc-round 100 1.2 3))
-(expect 0.1+0.0001i (dc-round 0.1 0.000123 4))
+(expect 1.2+3.2i (_round 1.23+3.21i -1))
+(expect 100+i (_round 100+1.2i 3))
+(expect 0.1+0.0001i (_round 0.1+0.000123i 4))
 
 ;; c+
 
-(define (dop name x y ?p ?is-cmp)
-  (u2d (cop name (d2c x) (d2c y) (pod.from-prec (or p 16)) is-cmp)))
+(expect 3 (_op2 "+" 1 2))
+(expect 1+i (_op2 "+" 1 "i"))
+(expect 3+3i (_op2 "+" 1+i 2+2i))
 
-(expect 3 (dop "+" 1 2))
-(expect 1+i (dop "+" 1 "i"))
-(expect 3+3i (dop "+" 1+i 2+2i))
+;; c+
+
+(expect 2 (_op2 "-" 3 1))
 
 ;; c*
 
-(expect 7+i (dop "*" 2+i 3-i))
+(expect 7+i (_op2 "*" 2+i 3-i))
 
 ;; c*~
 
-(expect 2 (dop "*~" 1 2))
-(expect 12.193 (dop "*~" 1.2345678 9.87654321 5))
-(expect 2.002001i (dop "*" 1.001+i 1+1.001i))
-(expect 2.002i (dop "*~" 1.001+i 1+1.001i 4))
-(expect 1.002i (dop "*~" 1.001 0+1.001i 5))
-;;TODO: (f+~)
-;;(expect nil (dop "*~" 1e999999+1e-999999i 1e999999+1e-999999i 10))
+(expect 2 (_op2 "*~" 1 2))
+(expect 12.193 (_op2 "*~" 1.2345678 9.87654321 5))
+(expect 2.002001i (_op2 "*" 1.001+i 1+1.001i))
+(expect 2.002i (_op2 "*~" 1.001+i 1+1.001i 4))
+(expect 1.002i (_op2 "*~" 1.001 0+1.001i 5))
 
 ;; c/
 
-(expect 1i (dop "/" -1 "i"))
-(expect 2+i (dop "/" 7+i 3-i))
-(expect 1 (dop "/" 1+1e-20i 1))
+(define (_/ x y ?pod ?mode) (_op2 "/" x y pod (or mode ROUND-NEAR)))
+
+(expect 1i (_/ -1 "i"))
+(expect 2+i (_/ 7+i 3-i))
+(expect 1 (_/ 1+1e-20i 1))
+(expect 3.5+0.5i (_/ 7+i 2))
 
 ;; c-cmp
 
-(define (dc> x y) (findstring 1 (dop "-cmp" x y nil 1)))
-(define (dc= x y) (not (dop "-cmp" x y nil 1)))
-(define (dc< x y) (if (findstring "~" (dop "-cmp" x y nil 1)) 1))
+(define (_cmp x y) (_op2-macro "-cmp" x y nil 1 nil))
+(define (_> x y) (findstring 1 (_cmp x y)))
+(define (_= x y) (not (_cmp x y)))
+(define (_< x y) (if (findstring "~" (_cmp x y)) 1))
 
-(assert (dc= 0 0))
-(assert (dc> 2 1))
-(assert (dc< 1 2))
-(assert (dc= 2+i 2+i))
-(assert (dc> 2+2i 2+i))
-(assert (dc< 2-i 2+i))
+(assert (_= 0 0))
+(assert (_> 2 1))
+(assert (_< 1 2))
+(assert (_= 2+i 2+i))
+(assert (_> 2+2i 2+i))
+(assert (_< 2-i 2+i))
+
+;; c-mod
+
+(expect 1+i (_op2 "-mod" 7+2i 2))
+
+;; c-ln
+
+(define (_ln x p) (_op1 "-ln" x p))
+
+(expect 3.14i (_ln -1 3))
+(expect 1.57i (_ln 1i 3))
+(expect 0.69314718+3.14159265i (_ln -2 9))
+
+;; c-exp
+
+(define (_exp x ?p) (_op1 "-exp" x p))
+
+(expect 1 (_exp 0))
+(expect 2.718281828459045 (_exp 1))
+(expect -1 (_exp 3.14159265358979323i -16))
+(expect 1i (_exp 1.570796i -5))
+
+;; c-log
+
+(define (_ln x y ?p) (_op2 "-log" x y p))
+
+(expect 0.0928-0.4208i (_ln 4 -2 -4))  ;; negative base, undefined
+(expect 1.2079-0.4058i (_ln -25 -5 5))
+(expect -0.674-0.7387i (_ln 1-i 1+i 4))
+
+;; c^
+
+(define (_^ x y ?p) (_op2 "^" x y p))
+
+(expect 1 (_^ 1234 0))
+(expect 0 (_^ 0 1234))
+(expect "NaN" (_^ 0 0))
+(expect 1000000 (_^ 10 6))
+(expect -1 (_^ 1i 2))
+(expect -1 (_^ 2.718281828459045 3.14159265358979323i 14))
+(expect 1 (_^ 1i 4))
+
+
+;; TODO: Explosions
+
+;; (expect 23000 (_ln 1e9999+1e-9999i 3))
+;; (expect nil (_op2 "*~" 1e999999+1e-999999i 1e999999+1e-999999i 10))

@@ -147,7 +147,6 @@
 (expect "NaN" (atan2 "x" 1))
 (expect "NaN" (atan2 0 0 "x"))
 
-
 ;; cmp
 
 (expect 1 (cmp 1 0))

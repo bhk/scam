@@ -188,8 +188,8 @@ When Pₒ is Nₒ:
 When Pₒ is Dₒ:
 
            Nᵢ = log₁₀( Δₒ / |f'(x)| )
-              = log₁₀( f(x) * 10^(-Dₒ-1) ) - log10|f'(x)|
-              = log₁₀|f(x)| - Dₒ - 1 + log10|f'(x)|
+              = log₁₀( f(x) * 10^(-Dₒ-1) ) - log₁₀|f'(x)|
+              = log₁₀|f(x)| - Dₒ - 1 + log₁₀|f'(x)|
               = -Dₒ - 1 + log₁₀|f(x)| - log₁₀|f'(x)|
 
            Dᵢ = log₁₀|x| + 1 - Nᵢ
@@ -197,7 +197,7 @@ When Pₒ is Dₒ:
               = Dₒ + 2 + log₁₀|x| - log₁₀|f(x)| + log₁₀|f'(x)|
 
 
-### f(x) = log x
+### f(x) = ln x
 
     f'(x) = 1/x
 
@@ -210,32 +210,32 @@ When Pₒ is Dₒ:
        = -Nₒ + 2
 
     Nᵢ = -Dₒ - 1 + log₁₀|f(x)| - log₁₀|f'(x)|
-       = -Dₒ - 1 + log₁₀|log x| - log₁₀|1/x|
-       = -Dₒ - 1 + log₁₀|log x| + log₁₀|x|
+       = -Dₒ - 1 + log₁₀|ln x| - log₁₀|1/x|
+       = -Dₒ - 1 + log₁₀|ln x| + log₁₀|x|
 
     Dᵢ = Dₒ + 2 + log₁₀|x| - log₁₀|f(x)| + log₁₀|f'(x)|
-       = Dₒ + 2 + log₁₀|x| - log₁₀|log x| + log₁₀|1/x|
-       = Dₒ + 1 - log₁₀|log x|
+       = Dₒ + 2 + log₁₀|x| - log₁₀|ln x| + log₁₀|1/x|
+       = Dₒ + 1 - log₁₀|ln x|
 
-       Let DD = floor( log₁₀|log x| )
+       Let DD = floor( log₁₀|ln x| )
           DD = 0  :  0.0000454 < x < 0.368  or  2.178 < x < 22026
           DD = -1 :      0.369 < x < 0.904  or  1.106 < x < 2.718
           DD = -2 :      0.905 < x < 0.990  or  1.010 < x < 1.105
 
 
-### f(x) = log(x+1)
+### f(x) = ln(x+1)
 
     f'(x) = 1/(1+x)
 
-    Dᵢ = Dₒ + 2 + log₁₀|x| - log₁₀|log(x+1)| + log₁₀|1/(1+x)|
-       = Dₒ + 1 + log₁₀|x| - log₁₀|log(x+1)| - log₁₀|1+x|
+    Dᵢ = Dₒ + 2 + log₁₀|x| - log₁₀|ln(x+1)| + log₁₀|1/(1+x)|
+       = Dₒ + 1 + log₁₀|x| - log₁₀|ln(x+1)| - log₁₀|1+x|
 
     Consider log₁₀|1+x|
       x in (-0.9, 0) : -1
       x in (0, 10)   :  0
       x in (10, 100) :  1
 
-    Let DD = log₁₀|x| - log₁₀|log(x+1)| - log₁₀|1+x|
+    Let DD = log₁₀|x| - log₁₀|ln(x+1)| - log₁₀|1+x|
       -1 < DD < 0   :        0 < x < 22016
        0 < DD < 0.1 :  -0.3585 < x < 0
        0 < DD < 1   :   -0.973 < x < 0
@@ -252,7 +252,7 @@ When Pₒ is Dₒ:
 
     Nᵢ = Nₒ - 2 - log₁₀|f'(x)|
        = Nₒ - 2 - floor(log₁₀(eˣ))
-       ≈ Nₒ - 2 - floor(log(eˣ) * 0.4343)
+       ≈ Nₒ - 2 - floor(ln(eˣ) * 0.4343)
        ≈ Nₒ - 2 - floor(x * 0.4343)
 
     Nᵢ ≤ Nₒ - 1 - log₁₀|f'(x)|
