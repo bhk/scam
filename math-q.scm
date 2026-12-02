@@ -2,16 +2,13 @@
 (require "math0.scm")
 (require "math1.scm")
 (require "math2.scm")
-(require "math0-q.scm" &private)  ;; for (U ...)
+(require "mathc.scm")
 (require "math.scm" &private)
 
-
-;; non-integers?
-
-(foreach (n ["-" "--1" " -1" "- 1" "0-1" "1-0" "?"])
-  (assert (non-integers? n "01"))
-  (assert (non-integers? "01" n)))
-(assert (not (non-integers? "-0" "01")))
+(define (U n) (d2u n))
+(define (UV n) (u2uv (U n)))
+(define (C text) (u2c (d2u text)))
+(define `NaN "NaN")
 
 ;; d-round
 
@@ -39,66 +36,112 @@
 
 
 ;;--------------------------------
-;; Binary Operators
+;; Operators
 ;;--------------------------------
 
-;; `op` error cases and dispatch
+;; test `op` validation and dispatch
 
-(define (u-opd x y) "01")
-(define (f-opd x y) (and x y "01 + 011"))
-(define (opd x y) (op "-opd" x y))
+(define (u-optest x y) "01")
+(define (f-optest x y) (and x y "01 + 011"))
+(define (cx-optest xa xb ya yb) (and xa xb ya yb (C 3)))
+(define (optest x y) (op "-optest" x y))
 
-(expect NaN (opd NaN 1))
-(expect NaN (opd nil 1))
-(expect NaN (opd 1 nil))
-(expect NaN (opd "-" 1))
-(expect NaN (opd "--" 1))
-(expect NaN (opd "- 0" 1))
-(expect NaN (opd "1 " 1))
-(expect NaN (opd "01" " 01"))
-(expect NaN (opd "01" "01 "))
-(expect NaN (opd "01" "- 01"))
-(expect NaN (opd " 01" "01"))
-(expect NaN (opd "01 " "01"))
-(expect NaN (opd "- 01" "01"))
+(expect 1 (optest 0 -1))
+(expect 1 (optest -0 1234))
+(expect 2 (optest 00 1))
+(expect 2 (optest 0.0 1))
+(expect 2 (optest 00.0 1))
+(expect 3 (optest 0 1i))
+(expect 3 (optest 1i 2))
 
-(expect 1 (opd 0 -1))
-(expect 1 (opd -0 1234))
-(expect 2 (opd 00 1))
-(expect 2 (opd 0.0 1))
-(expect 2 (opd 00.0 1))
+(expect NaN (optest NaN 1))
+(expect NaN (optest nil 1))
+(expect NaN (optest 1 nil))
+(expect NaN (optest "-" 1))
+(expect NaN (optest "--" 1))
+(expect NaN (optest "--1" 1))
+(expect NaN (optest "- 0" 1))
+(expect NaN (optest "1 " 1))
+(expect NaN (optest "01" " 01"))
+(expect NaN (optest "01" "01 "))
 
-;; verify computed function names
+;; test vecop validation and dispatch
 
-(foreach (type "u f")
-  (foreach (mode "+ - * ^ *~ / -cmp -mod -log -atan2")
-    (define `name (.. (subst "op" type (native-name op)) mode))
-    (expect name (if (native-bound? name) name))))
+(define (c-optest x y) (and x y (C 3)))
+(define (voptest v) (vecop "-optest" (d2u v) 0))
 
+(expect 0 (voptest nil))
+(expect -1 (voptest -1))          ;; single arg => no call
+(expect -1000 (voptest -1.0e3))
+(expect 1i (voptest 1i))
+(expect 1 (voptest [1 -2]))       ;; normalized integer
+(expect 2 (voptest [1 02]))       ;; float (non-normalized integer)
+(expect 2 (voptest [1.1 2]))      ;; float
+(expect 2 (voptest [1e2 2]))      ;; float
+(expect 3 (voptest [1i 0]))       ;; complex
+(expect 3 (voptest [1.2i 9e1]))   ;; complex
+
+(expect "NaN" (voptest "x"))      ;; single arg => no call
+(expect NaN (voptest [NaN 1]))
+(expect NaN (voptest [nil 1]))
+(expect NaN (voptest [1 nil]))
+(expect NaN (voptest ["-"]))
+(expect NaN (voptest ["--1"]))
+
+;; verify targets of computed names
+
+(define `(vec* va vb)
+  (foreach (a va)
+    (foreach (b vb)
+      (.. a b))))
+
+(define `computed
+  (filter-out
+   "cx-atan2" ;; unsupported
+   (._.
+    ;; used by vecop
+    "c+" "c*"
+    ;; used by op1
+    "fc-ln" (vec* "f c" "-round -ln -exp")  ;; TODO: -sin -cos
+    ;; used by op
+    "fc^" (vec* "u f cx" "+ - * ^ *~ / -cmp -mod -log -atan2"))))
+
+(foreach (suffix computed)
+  (define `fname (subst "op" suffix (native-name op)))
+  (expect fname (if (native-bound? fname) fname)))
 
 ;; +
 
 (expect 3 (+ 1 2))
 (expect -1 (+ 1 -2))
 (expect 4 (+ 1.9 2.1))
+(expect 3+4i (+ 1+3i 2+1i))
+;; 3+ args
+(expect 6 (+ 1 2 3))
+(expect 6.1 (+ 1 2 3.1))
+(expect 6+i (+ 1 2 3+i))
 
 ;; -
 
 (expect 3 (- 5 2))
 (expect 7 (- 5 -2))
 (expect 3.01 (- 5.01 2))
+(expect -1+2i (- 1+3i 2+1i))
 
 ;; *
 
 (expect 6 (* 2 3))
 (expect -6 (* 2 -3))
 (expect 6.02 (* 2 3.01))
+(expect -1+7i (* 1+3i 2+1i))
+(expect 24 (* 3 2 4))  ;; 3+ args
 
 ;; //
 
 (expect 3 (// 7 2))
 (expect -4 (// 7 -2))
 (expect 333 (// 1e3 3))
+(expect 3i (// 7i 2))
 
 ;; mod
 
@@ -106,6 +149,7 @@
 (expect 1 (mod -7 2))
 (expect -1 (mod 7 -2))
 (expect 5.1 (mod 103.1 7))
+(expect 1i (mod 7i 2))
 
 ;; ^
 
@@ -114,11 +158,14 @@
 (expect 9.261 (^ 2.1 3))
 (expect 8.5741877 (^ 2 3.1 8))
 (expect 8 (^ 2.0 3))
+(expect 1i (^ -1 0.5))  ;; fc^
+(expect -1 (^ 1i 2 3))  ;; c^
 
 ;; *~
 
 (expect 12220 (*~ 1111 11 4))
 (expect 12220 (*~ 111.1 110 4))
+(expect 12200i (*~ 111.1i 110 3))
 
 ;; /
 
@@ -130,12 +177,15 @@
 (expect 0.1428 (/ 1 7 4 "-"))   ;; mode
 (expect -0.1429 (/ -1 7 4 "-")) ;; mode
 (expect -0.1428 (/ -1 7 4 "+")) ;; mode
+(expect 3.5i (/ 7i 2))
 
 ;; log
 
 (expect 3.3 (log 10 2 2))
 (expect 3.3 (log 1e1 2 2))
 (expect 2.3 (log 10 nil 2))
+(expect 1.5708i (log 1i 2.718281828 5))
+(expect "NaN" (log nil 2 2))
 
 ;; atan2
 
@@ -159,7 +209,10 @@
 (assert (findstring 1 (cmp 2 1)))
 (expect 1 (cmp 1 nil))
 (expect "~" (cmp nil 1))
-
+(expect 1 (cmp 1 1i))
+(expect 1 (cmp 1+i 1))
+(expect "~" (cmp 1-i 1))
+(expect nil (cmp 1+2i 1+2i))
 
 ;;--------------------------------
 ;; relational operators, min, max
@@ -237,12 +290,19 @@
 (expect -123.46 (round -123.456 -2 "-"))
 (expect -123.45 (round -123.456 -2 "|"))
 (expect -123.45 (round -123.456 -2 "+"))
+(expect 10+10i (round 16+12i 1 "|"))
 
 ;; exp
 
 (expect 2.718281828459045 (exp 1))
 (expect 0.36788 (exp -1 5))
 (expect 1.1051709 (exp 0.1 8))
+
+;; ln
+
+(expect 2.3 (ln 10 2))
+(expect 1.5708i (ln 1i 5))
+(expect "NaN" (ln nil 2))
 
 ;; sin, cos, atan
 
@@ -256,13 +316,10 @@
 (expect "NaN" (atan nil))
 (expect "NaN" (atan 1 "x"))
 
+;; get-pi
 
-;;--------------------------------
-;; vec-op: sum & multi-arg +, *
-;;--------------------------------
-
-(expect 9 (+ 3 2 4))
-(expect 24 (* 3 2 4))
+(expect 3.14 (get-pi -2))
+(expect 3.14 (get-pi 3))
 
 ;; sum
 

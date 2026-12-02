@@ -10,7 +10,7 @@
 (define `(d2u-macro d)
   &public
   (subst 1 "01" 2 "011" 4 "31" 5 "311"
-         7 "61" 9 "81" 8 "611" 6 "3111" 3 "0111" (or d "?")))
+         7 "61" 9 "81" 8 "611" 6 "3111" 3 "0111" d))
 
 
 ;; Convert unary digits to decimal digits.

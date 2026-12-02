@@ -15,9 +15,8 @@
 ;;     Exp     := ("E" | "e") ("+" | "-" | "") Integer
 ;;
 ;; Strings not conforming to the above syntax are treated as non-number
-;; values.  Functions in this library typically return `"NaN"` when a
-;; numeric argument was given a non-number value, or when the results are
-;; otherwise undefined.
+;; values.  Functions in this library return `"NaN"` when given invalid
+;; numbers or when the results are otherwise undefined.
 ;;
 ;; Comparison operators treat non-number values as less than all numeric
 ;; values, but equivalent to all other non-number values.
@@ -60,31 +59,10 @@
 (require "math0.scm")
 (require "math1.scm")
 (require "math2.scm")
+(require "mathc.scm")
 
 
-;; Return non-nil if either A or B are not simple integers: "-"? DIGIT+
-;; Assumes that neither A nor B are nil.
-;;
-(define `(non-integers? a b)
-  (subst "9-0" nil 9 nil 1 nil 0 nil (.. 9 a 9 b)))
-
-
-;; Call a function that operates on a single FP number
-;;
-(define (f1 name x prec ?arg3)
-  (fp2d (native-call name (d2fp x) (pod.from-prec prec) arg3)))
-
-
-;; Round X
-;;
-;; X is decimal (raw input from client).
-;; POD is in internal format (0% => place, else decimal)
-;; MODE = rounding mode
-;;
-;; Result is decimal.
-;;
-(define `(d-round x prec mode)
-  (f1 (native-name f-round) x prec mode))
+(define `(u2d-NaN x) (u2d (or x "NaN")))
 
 
 ;; Convert public-facing rounding mode notation to internal IDs.
@@ -100,9 +78,47 @@
       ROUND-NEAR))
 
 
-;;--------------------------------
-;; Binary Operators
-;;--------------------------------
+;; computed function names for integer, floating, and complex operators
+
+(declare (u))  ;; UI in, U out (either UI or fp2u)
+(declare (f))  ;; FP in and out
+(declare (c))  ;; C in and out
+(declare (cx)) ;; (FREAL,FIMAG) in, C out
+(declare (fc)) ;; FP in, C out
+(define `(uop-fn name) (.. (native-name u) name))
+(define `(fop-fn name) (.. (native-name f) name))
+(define `(cop-fn name) (.. (native-name c) name))
+(define `(cxop-fn name) (.. (native-name cx) name))
+(define `(fcop-fn name) (.. (native-name fc) name))
+
+
+;; Call a function that operates on a single number, via one of:
+;;   (f<NAME> FLOAT POD ARG3) -> FLOAT
+;;   (fc<NAME> FLOAT POD ARG3) -> COMPLEX
+;;   (c<NAME> COMPLEX POD ARG3) -> COMPLEX
+;;
+(define (op1 name x prec ?arg3)
+  (define `uresult
+    ;; foreach evals to nil (for free!) when pod.from-prec returns nil
+    (foreach (pod (pod.from-prec prec))
+      (if (findstring "i" x)
+          (c2d (native-call (cop-fn name) (d2c x) pod arg3))
+          (or (fp2u (native-call (fop-fn name) (d2fp x) pod arg3))
+              (c2u (native-call (fcop-fn name) (d2fp x) pod arg3))))))
+
+  (u2d-NaN (if x uresult)))
+
+
+;; Round X
+;;
+;; X is decimal (raw input from client).
+;; POD is in internal format (0% => place, else decimal)
+;; MODE = rounding mode
+;;
+;; Result is decimal.
+;;
+(define `(d-round x prec mode)
+  (op1 "-round" x prec mode))
 
 
 ;; `op` dispatches to computed function names after validating the
@@ -110,100 +126,111 @@
 ;;
 ;;   (uNAME UX UY ?POD) --> U
 ;;       Inputs are valid U integers (no "." or "E..."); output
-;;       is U-encoded value, perhaps non-integer or "NaN".
+;;       is U-encoded value, perhaps non-integer text (FP) or nil.
 ;;
 ;;   (fNAME FX FY ?POD) --> F  : valid FP values
-;;       Inputs and outputs are FP-encoded.  Inputs are nil if invalid;
-;;       an output of nil is converted to "NaN".
+;;       Inputs and outputs are FP-encoded.  Inputs are nil if invalid.
 ;;
 ;; NAME = suffix for constructing `uNAME` and `fNAME` functions
 ;; X, Y = decimal numbers
-;; POD = (pod.from-prec ...) output
+;; POD = (pod.from-prec ...) output, or nil (for exact functions)
 ;; IS-CMP => pass nil values to f<NAME>, do not call convert result to decimal.
 ;;
 (define `(op-macro name x y pod is-cmp ?arg4)
-  (declare (u x y))
-  (declare (f x y))
-  (define `ufn (.. (native-name u) name))
-  (define `ffn (.. (native-name f) name))
-  (define `(d2u-macro d)
-    (subst 1 "01" 2 "011" 4 "31" 5 "311"
-           7 "61" 9 "81" 8 "611" 6 "3111" 3 "0111" d))
+  (define `(ufn x y)
+    (native-call (uop-fn name) x y pod arg4))
+  (define `(ffn x y)
+    (native-call (fop-fn name) (u2fp x) (u2fp y) pod arg4))
+  (define `(fcfn x y)
+    (native-call (fcop-fn name) (u2fp x) (u2fp y) pod arg4))
+  (define `(cfn x y)
+    (let ((cx (u2c x))
+          (cy (u2c y))
+          (name name) (pod pod) (arg4 arg4))
+      (native-call (cxop-fn name)
+                   (c.a cx) (c.b cx) (c.a cy) (c.b cy) pod arg4)))
 
   (define `uresult
-   (foreach (pair (d2u-macro (subst " " "?" (.. x ":" y))))
+   (foreach (pair (d2u (subst " " "?" (.. x ":" y))))
      (define `ux (filter-out ":%" (subst ":" " :" pair)))
      (define `uy (word 2 (subst ":" ": " pair)))
+
      ;; See if both UX and UY are normalized: non-nil, contain only digits
      ;; and maybe one "-", and no extraneous leading zero
      (if (filter 99 (subst ":-" ":" ":0" 9 90 nil 1 nil 0 nil (.. ":" pair)))
          ;; unsigned integer
-         (native-call ufn ux uy pod arg4)
+         (ufn ux uy)
          ;; not simple unsigned integers
-         (if is-cmp
-             (native-call ffn (u2fp ux) (u2fp uy) pod arg4)
-             (fp2u
-              (native-call ffn (u2fp ux) (u2fp uy) pod arg4))))))
+         (if (findstring "i" pair)
+             (if is-cmp
+                 (cfn ux uy)
+                 (c2u (cfn ux uy)))
+             (if is-cmp
+                 (ffn ux uy)
+                 (or (fp2u (ffn ux uy))
+                     (c2u (fcfn ux uy))))))))
+
   (if is-cmp
       uresult
-      (u2d uresult)))
+      (u2d-NaN uresult)))
 
 
 ;; The compiler optimizes this function body for the non-cmp case.
 (define (op name x y ?pod ?arg4)
   (op-macro name x y pod nil arg4))
 
+
 (define `(op-cmp name x y)
   (op-macro name x y nil 1))
 
 
-(define (num-reduce opfn v)
-  ;; quicker version of promote, valid for FP numbers
-  (define `(num-nth n vec)
-    (subst [" "] " " (word 1 v)))
-
+(define (num-reduce v opfn parse)
   (if (word 2 v)
-      ;; number-specific promote
-      (native-call opfn (num-nth 1 v) (num-reduce opfn (rest v)))
-      (num-nth 1 v)))
+      (native-call opfn (parse (word 1 v))
+                   (num-reduce (rest v) opfn parse))
+      (parse v)))
 
 
-;; Use `fNAME` or `uNAME` to add/multiply numbers in a vector.
+;; Reduce elements in vector V using operator NAME.
 ;;
-(define (vecop name uv ident)
-  (declare (u x y))
-  (declare (f x y))
-  (define `ufn (.. (native-name u) name))
-  (define `ffn (.. (native-name f) name))
+;; V = list of zero or more U-encoded numbers (input text)
+;; Result: decimal sum/product
+;;
+(define (vecop name v ident)
+  (define `is-valid-ints?
+    (not (non-digit? (smash (subst " -0" " 0" " 00" "x" (.. " " v))))))
 
-  (define `fpvec
-    (foreach (u uv)
-      ;; quicker version of demote, valid for FP numbers
-      (subst " " [" "] (u2fp u))))
+  (define `u-result
+    (cond (is-valid-ints?
+           (num-reduce v (uop-fn name) (lambda (x) x)))
+          ((findstring "i" v)
+           (c2u (num-reduce v (cop-fn name) u2c)))
+          (else
+           (fp2u (num-reduce v (fop-fn name) u2fp)))))
 
-  (if uv
-      (u2d (if (non-digit? (smash uv))
-               (fp2u (num-reduce ffn fpvec))
-               (num-reduce ufn uv)))
+  (if (word 1 v)
+      (u2d-NaN u-result)
       ident))
 
 
-(define `(addv uv)
-  (vecop "+" uv 0))
+(define `(addv v)
+  (vecop "+" (d2u v) 0))
 
 
-(define `(mulv uv)
-  (vecop "*" uv 1))
+(expect 6 (addv [1 2 3]))
+(expect 6.1 (addv [1.1 2 3]))
+(expect 6+i (addv [1 2+i 3]))
+
+(define `(mulv v)
+  (vecop "*" (d2u v) 1))
 
 
-(define (sum-vec v ?prev)
+(define (sum-flatten v ?prev)
   (if (findstring "!" v)
       (if (findstring prev v)
-          "NaN"
-          (sum-vec (strip (promote v)) v))
-      (if v
-          (addv (d2u v))
-          0)))
+          v
+          (sum-flatten (strip (promote v)) v))
+      v))
 
 
 (define (cmp x y)
@@ -220,7 +247,7 @@
 (define `(+ x y ...others)
   &public
   (if others
-      (addv (d2u (._. x y others)))
+      (addv (._. x y others))
       (op "+" x y)))
 
 
@@ -236,7 +263,7 @@
 (define `(* x y ...others)
   &public
   (if others
-      (mulv (d2u (._. x y others)))
+      (mulv (._. x y others))
       (op "*" x y)))
 
 
@@ -290,7 +317,7 @@
 ;;
 (define (ln x ?p)
   &public
-  (fp2d (f-ln (d2fp x) (pod.from-prec p))))
+  (op1 "-ln" x p))
 
 
 ;; Calculate the logarithm of X to the [precision given by P](#precision).
@@ -311,7 +338,7 @@
 ;;
 (define (exp x ?p)
   &public
-  (u2d (fp2u (f-exp (u2fp (d2u x)) (pod.from-prec p)))))
+  (op1 "-exp" x p))
 
 
 ;; Return the angle between the X axis and the line from the origin to the
@@ -413,7 +440,7 @@
 ;;
 (define (sum ...args)
   &public
-  (sum-vec args))
+  (addv (sum-flatten args)))
 
 
 ;; Negate a number.  This function assumes that X is a valid number; it does
@@ -454,23 +481,22 @@
 ;;
 (define `(sin x ?p)
   &public
-  (f1 (native-name f-sin) x p))
+  (op1 "-sin" x p))
 
 
 ;; Compute the cosine of X to the [precision given by P](#precision).
 ;;
 (define `(cos x ?p)
   &public
-  (f1 (native-name f-cos) x p))
+  (op1 "-cos" x p))
 
 
 ;; Compute π to the [precision given by P](#precision).
 ;;
 (define (get-pi ?p)
   &public
-  (or (foreach (pod (pod.from-prec p))
-        (d2fp (f-pi pod)))
-      "NaN"))
+  (u2d-NaN (foreach (pod (pod.from-prec p))
+             (fp2u (f-pi pod)))))
 
 
 ;; Return the arctangent of M to the [precision given by P](#precision).
@@ -553,6 +579,10 @@
 
 
 (define (raw-range a b)
+  ;; Return non-nil if either A or B are not simple integers: "-"? DIGIT+
+  (define `(non-integers? a b)
+    (subst 99 "x" "9-0" nil 9 nil 1 nil 0 nil (.. 9 a 9 b 9)))
+
   ;; Remove sign and extraneous leading zeros.
   (define `(u-prep u)
     (or (native-strip

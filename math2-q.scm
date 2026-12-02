@@ -145,7 +145,7 @@
 (define `(d-atan2 x y p)
   (fp2d (f-atan2 (FP x) (FP y) (pod.from-prec p))))
 
-(expect "NaN" (d-atan2 1 1 "X"))
+(expect nil (d-atan2 1 1 "X"))
 (expect 0.1 (d-atan2 0.1 1 2))    ;; no flips
 (expect 3.04 (d-atan2 0.1 -1 3))  ;; flip: |
 (expect 1.47 (d-atan2 1 0.1 3))   ;; flip: /
@@ -348,9 +348,9 @@
 (expect 2.32 (d-log 5 2 -2))
 
 ;; invalid
-(expect "NaN" (d-log 5 0))
-(expect "NaN" (d-log 5 nil))
-(expect "NaN" (d-log 5 1 "x"))
+(expect nil (d-log 5 0))
+(expect nil (d-log 5 nil))
+(expect nil (d-log 5 1 "x"))
 
 ;;--------------------------------
 ;; exp

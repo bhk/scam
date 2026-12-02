@@ -250,7 +250,7 @@
 
 (define (f-pi pod)
   &public
-  (fp.ctor U1 "+" (const-pi (pod-to-count pod))))
+  (fp.ctor U1 "+" (const-pi (u-zeros (pod.usize pod 01)))))
 
 
 ;; Compute atan(UFM)
@@ -440,6 +440,7 @@
     (define `pip (u- -U2 (fp.xpo x)))
     (foreach (_n (f2w (f/ (f* x FP2) (f-pi pip) 0 ROUND-NEAR)))
       (define `n (w2f _n))
+      ;; TODO: use fp2u
       (foreach (m (fp2d (f-mod n FP4)))
         (define `sp-pod (or (pod.place pod)
                             (if (filter (if is-sin "0 2" "1 3") m)

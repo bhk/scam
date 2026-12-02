@@ -2,7 +2,6 @@
 (require "math0.scm")
 (require "math1.scm")
 (require "math2.scm")
-(require "math.scm")
 
 (define final-pod-ov nil)
 (define `(final-pod pod)
@@ -24,13 +23,12 @@
 ;; A, B = FP-encoded numbers
 ;; C = [IXPO ISIGN IU RXPO RSIGN ...RUF]
 (define (c.ctor a b)
-  &public
   ;; Crafted version of the following; evaluates each arg once.
   ;;   (._. (fp.xpo b) (fp.sign b) (smash (fp.uf b)) a))
   (._. (subst "-" "- " "+" "+ " " 0" 0 b) a))
 
-(define `(c.a c) (nth-rest 4 c))
-(define `(c.b c) (.. (wordlist 1 2 c) (spread (word 3 c))))
+(define `(c.a c) &public (nth-rest 4 c))
+(define `(c.b c) &public (.. (wordlist 1 2 c) (spread (word 3 c))))
 
 (define `(c.b-xpo c) (word 1 c))
 (define `(c.b-sign c) (word 2 c))
@@ -76,7 +74,7 @@
 
 
 ;; Convert "C" format to U-encoded decimal (unary-encoded, not a valid U
-;; integer).  Returns "NaN" if C is nil.
+;; integer).  Returns nil if C is nil.
 ;;
 (define (c2u x)
   &public
@@ -84,8 +82,7 @@
   (define `abs-i
     (fp.ctor (c.b-xpo x) "+" (spread (c.b-u x))))
 
-  (if (not x)
-      "NaN"
+  (if x
       (or
        (.. (if (c.has-real? x)
                (.. (fp2u (c.a x))
@@ -96,112 +93,123 @@
        0)))
 
 
-(define (c-round a b pod mode)
+(define (d2c text) &public (u2c (d2u text)))
+(define (c2d text) &public (u2d (c2u text)))
+
+
+(define (cx-round a b pod mode)
   (if (or (pod.place pod)
           (f=0? b)
           (f=0? a))
       (c.ctor (f-round a pod mode) (f-round b pod mode))
-      (c-round a b
-               (u- (if (u< (fp.xpo a) (fp.xpo b)) (fp.xpo b) (fp.xpo a))
-                   (d2u pod))
-               mode)))
+      (cx-round a b
+                (u- (if (u< (fp.xpo a) (fp.xpo b)) (fp.xpo b) (fp.xpo a))
+                    (d2u pod))
+                mode)))
+
+(define `(cx-round-near a b pod)
+  (cx-round a b pod ROUND-NEAR))
+
+(define (c-round x pod mode)
+  (cx-round (c.a x) (c.b x) pod mode))
 
 
-(define `(c-round-near a b pod)
-  (c-round a b pod ROUND-NEAR))
-
-;;(define (C-round x pod mode)
-;;  (c-round (c.a x) (c.b x) pod mode))
-
-
-(define (c+ xa xb ya yb)
+(define (cx+ xa xb ya yb)
   (c.ctor (f+ xa ya) (f+ xb yb)))
 
+(define (c+ x y)
+  (cx+ (c.a x) (c.b x) (c.a y) (c.b y)))
 
-(define (c- xa xb ya yb)
+
+(define (cx- xa xb ya yb)
   (c.ctor (f- xa ya) (f- xb yb)))
 
 
-(define (c* xa xb ya yb)
+(define (cx* xa xb ya yb)
   (c.ctor (f- (f* xa ya) (f* xb yb))
           (f+ (f* xa yb) (f* xb ya))))
 
+(define (c* x y)
+  (cx* (c.a x) (c.b x) (c.a y) (c.b y)))
 
-(define (c*~ xa xb ya yb pod)
+
+(define (cx*~ xa xb ya yb pod)
    (foreach (p++ (pod+1 pod))
-     (c-round-near (f- (f*~ xa ya p++) (f*~ xb yb p++))
-                   (f+ (f*~ xa yb p++) (f*~ xb ya p++))
-                   pod)))
+     (cx-round-near (f- (f*~ xa ya p++) (f*~ xb yb p++))
+                    (f+ (f*~ xa yb p++) (f*~ xb ya p++))
+                    pod)))
 
 
-(define (c/ xa xb ya yb pod mode)
+(define (cx/ xa xb ya yb pod mode)
   ;; X/Y = X*Y̅ / (Y*Y̅) = X*Y̅ / |Y|²
   (foreach (p++ (pod+1 (pod+1 pod)))
     (let ((d (f+ (f-sq ya) (f-sq yb)))
           (a (f+ (f*~ xa ya p++) (f*~ xb yb p++)))
           (b (f- (f*~ xb ya p++) (f*~ xa yb p++)))
           (p++ p++) (pod pod))
-      (c-round (f/ a d p++ mode)
-               (f/ b d p++ mode)
-               pod
-               mode))))
+      (cx-round (f/ a d p++ mode)
+                (f/ b d p++ mode)
+                pod
+                mode))))
 
-(define (C/ x y pod mode)
-  (c/ (c.a x) (c.b x) (c.a y) (c.b y) pod mode))
+(define (c/ x y pod mode)
+  (cx/ (c.a x) (c.b x) (c.a y) (c.b y) pod mode))
 
 
-(define (c-cmp xa xb ya yb)
+(define (cx-cmp xa xb ya yb)
   (or (f-cmp xa ya)
       (f-cmp xb yb)))
 
 
-(define `(c// xa xb ya yb)
-  (c/ xa xb ya yb 0 ROUND-FLOOR))
-
-
-(define (c-mod xa xb ya yb)
-  (let ((f (c// xa xb ya yb)))
-    (let ((m (c* (c.a f) (c.b f) ya yb)))
-      (c- xa xb (c.a m) (c.b f)))))
+(define (cx-mod xa xb ya yb)
+  (let ((q (cx/ xa xb ya yb 0 ROUND-FLOOR)))
+    (let ((m (cx* (c.a q) (c.b q) ya yb)))
+      (cx- xa xb (c.a m) (c.b m)))))
 
 
 ;; Compute ln(X).
 ;;
-(define (c-ln xa xb pod)
+(define (cx-ln xa xb pod)
   (define `pod++ (pod+1 pod))
   ;; ln( r*eᶿⁱ ) = ln(r) + θi = ln(r²)/2 + θi
   (define `r² (f+ (f* xa xa) (f* xb xb)))
+  (define `lnr (f/ (f-ln r² pod++) FP2 pod ROUND-NEAR))
   (define `θ (f-atan2 xb xa pod))
-  (c-round (f/ (f-ln r² pod++) FP2 pod ROUND-NEAR)
-           θ pod ROUND-NEAR))
+  (cx-round lnr θ pod ROUND-NEAR))
+
+(define (c-ln x pod)
+  (cx-ln (c.a x) (c.b x) pod))
+
+(define (fc-ln fx pod)
+  (cx-ln fx FP0 pod))
 
 
-(define (c-exp xa xb pod)
+(define (cx-exp xa xb pod)
   ;; e^(a+bi) = e^a * e^(bi) = e^a * ( cos b + i sin b )
   (define `pod++ (pod+1 pod))
   (let ((ea (f-exp xa pod++))
         (cb (f-cos xb pod++))
         (sb (f-sin xb pod++)))
-    (c*~ ea FP0 cb sb pod)))
+    (cx*~ ea FP0 cb sb pod)))
 
 
-(define (C-exp x pod)
-  (c-exp (c.a x) (c.b x) pod))
+(define (c-exp x pod)
+  (cx-exp (c.a x) (c.b x) pod))
 
 
 ;; Compute log X base B: log_b(x) = ln(x) / ln(b)
 ;;
-(define (c-log xa xb ba bb pod)
+(define (cx-log xa xb ba bb pod)
   (define `pod++ (pod+1 pod))
-  (C/ (c-ln xa xb pod++)
-      (c-ln ba bb pod++)
+  (c/ (cx-ln xa xb pod++)
+      (cx-ln ba bb pod++)
       (final-pod pod)
       ROUND-NEAR))
 
 
 ;; Compute X^Y
 ;;
-(define (c^ xa xb ya yb pod)
+(define (cx^ xa xb ya yb pod)
   ;; TODO: proper internal precision calculation
   (define `pod-int (pod+ pod 5))
   (define `x=0? (not (or (fp!=0? xa) (fp!=0? xb))))
@@ -212,5 +220,9 @@
       (cond ((not x=0?) C1)
             ((not y=0?) C0))
       ;; x != 0
-      (let ((lnx (c-ln xa xb pod-int)))
-        (C-exp (c*~ ya yb (c.a lnx) (c.b lnx) pod-int) pod))))
+      (let ((lnx (cx-ln xa xb pod-int)))
+        (c-exp (cx*~ ya yb (c.a lnx) (c.b lnx) pod-int) pod))))
+
+
+(define (fc^ fx fy pod)
+  (cx^ fx FP0 fy FP0 pod))

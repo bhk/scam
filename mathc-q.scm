@@ -3,34 +3,30 @@
 (require "math1.scm")
 (require "mathc.scm" &private)
 
+(define `here (print (current-file-line) ": here"))
+
 ;;----------------------------------------------------------------
 ;; Utilities
 ;;----------------------------------------------------------------
 
-(define (d2c x)
-  (u2c (d2u x)))
-
-(define (c2d z)
-  (u2d (c2u z)))
-
 ;; _op1 & _op2: complex-specific versions of `f1` and `op`
 
 (define (_op1 name x ?p ?arg4)
-  (declare (c))
+  (declare (cx))
   (let ((z (d2c x)))
-    (c2d (native-call (.. (native-name c) name)
+    (c2d (native-call (.. (native-name cx) name)
                       (c.a z) (c.b z)
                       (pod.from-prec p)
                       arg4))))
 
 (define `(_op2-macro name x y p is-cmp arg4)
-  (declare (c))
-  (let ((cx (d2c x))
-        (cy (d2c y)))
+  (declare (cx))
+  (let ((zx (d2c x))
+        (zy (d2c y)))
     (define `z
-      (native-call (.. (native-name c) name)
-                   (c.a cx) (c.b cx)
-                   (c.a cy) (c.b cy)
+      (native-call (.. (native-name cx) name)
+                   (c.a zx) (c.b zx)
+                   (c.a zy) (c.b zy)
                    (pod.from-prec p)
                    arg4))
     (if is-cmp z (c2d z))))
@@ -76,7 +72,7 @@
 (define (ri2c2d a b)
   (c2d (c.ctor (d2fp a) (d2fp b))))
 
-(expect "NaN" (u2d (c2u nil)))
+(expect nil (u2d (c2u nil)))
 (expect 0 (ri2c2d 0 0))
 (expect 0.001 (ri2c2d 0.001 0))
 (expect 1.23 (ri2c2d 1.23 0))
@@ -91,6 +87,7 @@
 
 (define (_round x ?p ?mode)
   (_op1 "-round" x p (or mode ROUND-NEAR)))
+
 
 (expect 12300 (_round 12345 3))
 (expect 0.00012 (_round 0.0001234 2))
@@ -152,7 +149,8 @@
 
 ;; c-mod
 
-(expect 1+i (_op2 "-mod" 7+2i 2))
+(expect 1 (_op2 "-mod" 7+2i 2))
+(expect 1i (_op2 "-mod" 7i 2))
 
 ;; c-ln
 
@@ -173,6 +171,7 @@
 
 ;; c-log
 
+;; TODO:  *log*, not *ln*
 (define (_ln x y ?p) (_op2 "-log" x y p))
 
 (expect 0.0928-0.4208i (_ln 4 -2 -4))  ;; negative base, undefined
@@ -185,7 +184,7 @@
 
 (expect 1 (_^ 1234 0))
 (expect 0 (_^ 0 1234))
-(expect "NaN" (_^ 0 0))
+(expect nil (_^ 0 0))
 (expect 1000000 (_^ 10 6))
 (expect -1 (_^ 1i 2))
 (expect -1 (_^ 2.718281828459045 3.14159265358979323i 14))

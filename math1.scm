@@ -6,9 +6,6 @@
 (require "math0.scm")
 
 
-(define `NaN &public "NaN")
-
-
 ;; math.scm re-exports this
 (define `(abs x)
   &public
@@ -344,9 +341,7 @@
     ;; not a normal path
     (fp2u (f-norm x)))
 
-   (x 0)
-
-   (else NaN)))
+   (x 0)))
 
 
 ;;--------------------------------
@@ -629,8 +624,7 @@
 (define (u-mod x y)
   (if (findstring "-" (.. x y))
       (fp2u (f-mod (ui2fp x) (ui2fp y)))
-      (or (u-div-uns x y ROUND-REMAINDER)
-          NaN)))
+      (u-div-uns x y ROUND-REMAINDER)))
 
 
 ;; Truncate FX (towards zero).

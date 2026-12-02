@@ -109,7 +109,7 @@
 (expect 1e+99 (fp2d (fp.ctor (U 100) "+" (UV 1))))
 (expect 1.23e+100 (fp2d (fp.ctor (U 101) "+" (UV 123000))))
 ;; cond: fp & else
-(expect "NaN" (fp2d nil))
+(expect nil (fp2d nil))
 (expect 0 (fp2d "-011 + 0 0 0 0"))
 (expect 0 (fp2d "-011 - 0 0 0 0"))
 
@@ -204,6 +204,7 @@
 
 (define `(d+ x y) (fp2d (f+ (FP x) (FP y))))
 
+(expect 0 (d+ 0 0))
 ;; same sign; pad empty
 (expect 3 (d+ 2 1))
 ;; same sign; pad non-empty
@@ -303,7 +304,7 @@
 ;; B non-normalized
 (expect 2 (fp2d (f/ (FP 4) "011 + 0 011" 4 ROUND-NEAR)))
 ;; A nil
-(expect "NaN" (df/ nil 1 8))
+(expect nil (df/ nil 1 8))
 ;; A zero
 (expect 0 (df/ 0 1 4))
 ;; A non-normalized
