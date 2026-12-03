@@ -4,7 +4,7 @@ An Interactive Introduction to SCAM
 To enter interactive mode, run `bin/scam`:
 
     % bin/scam
-    SCAM v2.0 interactive mode. Type '?' for help.
+    SCAM v3.1 interactive mode. Type '?' for help.
     >
 
 The `>` prompt indicates that it is waiting to accept a SCAM expression.
@@ -28,7 +28,7 @@ Having only one data type does not limit the language as you might at first
 imagine.  In SCAM we can represent complex data types -- vectors,
 associative arrays, and first-class functions -- as strings.  For example:
 
-    > (for f [- + * ^]
+    > (for (f [- + * ^])
     +    (f 3 2))
     [1 5 6 9]
 

@@ -55,7 +55,7 @@ Options:
   1)
 
 
-(define `version "3.1a2")
+(define `version "3.1a3")
 
 
 (define (main argv)

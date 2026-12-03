@@ -5,7 +5,9 @@
  * [Overview](#overview)
  * [Syntax](#syntax)
    * [String Literals](#string-literals)
-   * [Numeric Literals](#numeric-literals)
+   * [Words](#words)
+     * [Numeric Literals](#numeric-literals)
+     * [Symbols](#symbols)
    * [Symbols](#symbols)
    * [Compound Expressions](#compound-expressions)
    * [Vector Constructors](#vector-constructors)
@@ -84,28 +86,42 @@ SCAM string values are sequences of non-NUL bytes.  Any `\x00` escape
 sequences in string literals are silently discarded.  Where character
 encoding is a factor, UTF-8 is assumed.
 
-### Numeric Literals
+### Words
 
-Numbers consist of decimal digits, optionally preceded with a `-` character,
-optionally including one decimal point after the first digit, and optionally
-followed by an exponent -- an "e" or "E" followed by an optional sign ("+"
-or "-") and one or more decimal digits.
+Words are sequences of non-whitespace, non-special characters.  Special
+characters are the follwing: ``()[]{},;:%$`'"``.
+
+Words are either symbols or numeric literals.
+
+#### Numeric Literals
+
+Number literals are words that begin with one or more decimal digits,
+optionally preceded with a `-` character.  This may be followed by a decimal
+point and more digits, and then, optionally, an "E-notation" suffix.  An
+E-notation suffix consists of an "e" or "E" followed by an optional sign
+("+" or "-") and one or more decimal digits.  In turn, this may be followed
+by an `i` suffix to denote an imaginary number, or by `+` or `-` folowed by
+an imaginary number.
 
     123
     12341234234982341234.0987098677896
     0.12e+99
+    1i
+    1.2e5+2i
 
 Numbers evaluate to the string used to represent them. Writing `1.0` is
 equivalent to writing `"1.0"`.
 
 
-### Symbols
+#### Symbols
 
-Symbols are sequences of non-whitespace characters, except for any of the
-following: ``()[]{},;:%$`'"``.
+Symbols are words that do not conform to the numeric literal syntax.  Some
+examples of symbols:
 
     a
+    i
     this-is-a-long-symbol-with/perhaps/*unusual*-characters!
+    1+
 
 Symbols can identify:
 
@@ -259,13 +275,9 @@ expression evaluates to `nil`.
 
 ### Numbers
 
-Numbers are written as one or more decimal digits, optionally preceded by a
-`-` character, and optionally followed by a fractional portion and a
-E-notation suffix.  The E-notation suffix consists of `e` or `E`, optionally
-followed by `+` or `-`, followed by an integer.
-
-There are no limits on the size of numbers in SCAM.  The `num` library
-implements arbitrary precision decimal floating point arithmetic.
+Numbers conform to the [numeric literal](#numeric-literals) syntax.  There
+are no limits on the size of numbers in SCAM.  The `num` library implements
+arbitrary precision decimal floating point arithmetic.
 
     > (word 2 "a b c")
     "b"
@@ -273,6 +285,10 @@ implements arbitrary precision decimal floating point arithmetic.
     46
     > (^ -1.2e2000 7)
     -3.5831808e+14000
+    > (^ -1 0.5)
+    1i
+    > (^ 1i 4)
+    1
 
 
 ### Word Lists and Vectors

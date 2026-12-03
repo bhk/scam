@@ -3,27 +3,31 @@
 ;; The `math` library implements operations on numbers.
 ;;
 ;; Arbitrary-precision arithmetic is supported.  There is no *a priori*
-;; limit imposed on the size of numbers.
+;; limit imposed on the size of numbers.  Complex numbers are supprted as
+;; "first-class" numbers -- there is not a separate set of complex-specific
+;; functions.
 ;;
 ;; ## Numbers
 ;;
 ;; Numbers are represented as strings of decimal digits, with an optional
-;; sign, decimal point, and E-notation suffix.  More precisely:
+;; sign, decimal point, E-notation suffix, and complex component.  More
+;; formally:
 ;;
-;;     Number  := "-"? Integer ("." Integer)? Exp?
+;;     Number  := Float | Float "i" | Float PlusMin UFloat "i"
+;;     Float   := "-"? UFloat
+;;     UFloat  := Integer ("." Integer)? E?
 ;;     Integer := ( "0" | "1" | ... | "9" )+
-;;     Exp     := ("E" | "e") ("+" | "-" | "") Integer
+;;     E       := ("E" | "e") PlusMin? Integer
+;;     PlusMin := ("+" | "-")
 ;;
 ;; Strings not conforming to the above syntax are treated as non-number
-;; values.  Functions in this library return `"NaN"` when given invalid
-;; numbers or when the results are otherwise undefined.
-;;
-;; Comparison operators treat non-number values as less than all numeric
-;; values, but equivalent to all other non-number values.
+;; values.  Functions in this library generally return `"NaN"` when numeric
+;; arguments are supplied non-number values, or when the results are
+;; otherwise undefined.
 ;;
 ;; ## Precision
 ;;
-;; For many operators -- such as `+`, `-`, `*`, `//`, `mod`, and `^` -- the
+;; For many operators -- such as `+`, `-`, `*`, `//`, and `mod` -- the
 ;; result is always numerically exact.  Some functions -- like `/`, `log`,
 ;; `sin`, etc. -- yield an approximation with a limited number of digits.
 ;; These functions accept an optional argument for specifying precision;
@@ -32,8 +36,8 @@
 ;;
 ;; Precision can be specified in two ways: significant digits, or place.
 ;;
-;; 1. A positive decimal integer specifies a number of significant digits in the
-;;    result.
+;; 1. A positive decimal integer specifies a number of significant digits in
+;;    the result.
 ;;
 ;; 2. A non-positive integer, or a non-negative integer preceded by a `+`
 ;;    character specifies the *place* (relative to the decimal point) of the
@@ -41,19 +45,27 @@
 ;;    that SCAM numeric literals may not begin with "+", so places beginning
 ;;    with "+" must be quoted.)
 ;;
-;; The functions `round` and `/` guarantee rounding to the *nearest* unit in
-;; the least significant digit, but more generally the guarantee is within
-;; one unit of the least significant digit.
+;; The functions `round`, `/`, and `get-pi` guarantee rounding to the
+;; *nearest* unit in the least significant digit, but more generally the
+;; guarantee is within one unit of the least significant digit.
 ;;
 ;; Examples:
 ;;
 ;;     (/ 200 3 5)    ->  66.667        5 significant digits
 ;;     (/ 200 3 -1)   ->  66.7          10⁻¹ is least significant place
-;;     (/ 200 3 "+0") ->  67            10⁰ is least significant place
+;;     (/ 200 3 0)    ->  67            10⁰ is least significant place
 ;;     (/ 200 3 "+1") ->  70
 ;;     (/ 200 3 "+2") -> 100            rounding to nearest 10²
 ;;     (/ 200 3 "+3") ->   0            rounding to nearest 10³
-
+;;
+;; ## Comparisons
+;;
+;; Operators that perform comparisons or rely on then -- `<`, `=`, `min`,
+;; `max`, and others -- treat non-numeric values are less then all numeric
+;; values, but equivalent to all other non-number values.
+;;
+;; Complex numbers are ordered "lexicographically": first the real
+;; components are compared, and if equal the imaginary parts are compared.
 
 (require "core.scm")
 (require "math0.scm")
@@ -294,8 +306,6 @@
 
 ;; Compute xʸ to the [precision given by P](#precision).
 ;;
-;; X must be non-negative, unless Y is an integer.
-;;
 (define `(^ x y ?p)
   &public
   (op "^" x y (pod.from-prec p)))
@@ -313,8 +323,6 @@
 ;; Calculate the natural logarithm of X to the [precision given by
 ;; P](#precision).
 ;;
-;; X must be be greater than 0.
-;;
 (define (ln x ?p)
   &public
   (op1 "-ln" x p))
@@ -324,8 +332,6 @@
 ;;
 ;; B, if given, is the base; if nil, the natural logarithm of X will be
 ;; returned.
-;;
-;; X and B must be be greater than 0.
 ;;
 (define (log x ?b ?p)
   &public
@@ -354,21 +360,21 @@
   (op "-atan2" y x (pod.from-prec p)))
 
 
-;; Return the greatest integer less than or equal to X.
+;; Equivalent to (round x 0 "-").
 ;;
 (define `(floor x)
   &public
   (d-round x 0 ROUND-FLOOR))
 
 
-;; Return the smallest integer greater than or equal to X.
+;; Equivalent to (round x 0 "+").
 ;;
 (define `(ceil x)
   &public
   (d-round x 0 ROUND-CEIL))
 
 
-;; Return the integer portion of X (rounding towards zero).
+;; Equivalent to (round x 0 "|").
 ;;
 (define `(trunc x)
   &public
@@ -377,7 +383,7 @@
 
 ;; Round X to the [precision given by P](#precision).
 ;;
-;; **Note:** P defaults to `"+0"`, unlike other functions accepting
+;; **Note:** Here, P defaults to `"+0"`, unlike other functions accepting
 ;; precision values.
 ;;
 ;; MODE is one of the following:
@@ -386,6 +392,13 @@
 ;;  - `"-"` ⇒ round down (floor)
 ;;  - `"|"` ⇒ round towards zero (truncate)
 ;;  - `"<>"` ⇒ round away from zero
+;;
+;; For complex numbers, rounding is applied to the real and imaginary
+;; components.  When the precision is specified in terms of significant
+;; digits, the least significant digit position will be relative to the
+;; larger of the two components.  For example:
+;;
+;;     (round 123.456+1.23456i 3)  ->  123+i
 ;;
 (define (round x ?p ?mode)
   &public
@@ -509,6 +522,8 @@
 
 
 ;; Return the fraction and exponent portions of X.
+;;
+;; X must be a real number.
 ;;
 ;; Result = [M E] where X = M * 10ᴱ and E is an integer.
 ;;  - When X ≠ 0, 0.1 ≤ abs(M) < 1.
