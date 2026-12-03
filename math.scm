@@ -523,22 +523,28 @@
 
 ;; Return the fraction and exponent portions of X.
 ;;
-;; X must be a real number.
+;; Result = [Ma Ea Mb Eb] where:
+;;    X = a + bi = Ma·10ᴱᵃ + Mb·10ᴱᵇ·i
+;;    Ea, Eb ∈ Integers;  Ma, Mb < 1
 ;;
-;; Result = [M E] where X = M * 10ᴱ and E is an integer.
-;;  - When X ≠ 0, 0.1 ≤ abs(M) < 1.
-;;  - When X = 0, Result is [0 0].
-;;  - When X is not a number, Result is nil.
+;; When a/b = 0, [Ma Ea]/[Mb Eb] = [0 0].
+;; When X is not a number, Result is nil.
 ;;
 (define (frexp10 x)
   &public
-  (let ((fx (uf-trim-tz (d2fp x))))
-    (if (word 3 fx)
-        (u2d (._. (.. (findstring "-" (fp.sign fx))
-                      "0." (smash (fp.uf fx)))
-                  (fp.xpo fx)))
-        (if fx
-            "0 0"))))
+  (let ((z (d2c x)))
+    (define `(M sign uf)
+      (.. sign "0." (smash (uf-trim-tz uf))))
+    (when z
+      (u2d (subst "+" nil
+                  (._. (if (c.has-real? z)
+                           (._. (M (c.a-sign z) (c.a-uf z))
+                                (c.a-xpo z))
+                           "0 0")
+                       (if (c.has-imag? z)
+                           (._. (M (c.b-sign z) (c.b-uf z))
+                                (c.b-xpo z))
+                           "0 0")))))))
 
 
 ;;--------------------------------

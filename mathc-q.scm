@@ -42,7 +42,11 @@
 (expect 1230 (fp2d (c.a (c.ctor (d2fp 1.23e3) (d2fp 3.21e1)))))
 (expect 32.1 (fp2d (c.b (c.ctor (d2fp 1.23e3) (d2fp 3.21e1)))))
 
+(expect "0 + 0 01 + 01 011" (c.ctor-real "01 + 01 011"))
+
 ;; u2c
+
+(expect nil (u2c nil))
 
 (define (C x) (d2c x))
 (define `(dc a b) (c.ctor (d2fp a) (d2fp b)))

@@ -27,25 +27,29 @@
   ;;   (._. (fp.xpo b) (fp.sign b) (smash (fp.uf b)) a))
   (._. (subst "-" "- " "+" "+ " " 0" 0 b) a))
 
+(define `(c.ctor-real a) (.. "0 + 0 " a))
 (define `(c.a c) &public (nth-rest 4 c))
 (define `(c.b c) &public (.. (wordlist 1 2 c) (spread (word 3 c))))
 
-(define `(c.b-xpo c) (word 1 c))
-(define `(c.b-sign c) (word 2 c))
+(define `(c.a-xpo c) &public (word 4 c))
+(define `(c.a-sign c) &public (word 5 c))
+(define `(c.a-uf c) &public (nth-rest 6 c))
+(define `(c.b-xpo c) &public (word 1 c))
+(define `(c.b-sign c) &public (word 2 c))
 (define `(c.b-u c) (word 3 c))
-(define `(c.a-xpo c) (word 4 c))
-(define `(c.a-sign c) (word 5 c))
-(define `(c.a-uf c) (nth-rest 6 c))
+(define `(c.b-uf c) &public (native-strip (spread (c.b-u c))))
 
 (define `(c.has-real? c)
+  &public
   (findstring 1 (word 1 (c.a-uf c))))
 (define `(c.has-imag? c)
+  &public
   (findstring 1 (c.b-u c)))
 (define `(c.non-zero? c)
   (or (c.has-real? c) (c.has-imag? c)))
 
-(define `C0 (c.ctor FP0 FP0))
-(define `C1 (c.ctor FP1 FP0))
+(define `C0 (c.ctor-real FP0))
+(define `C1 (c.ctor-real FP1))
 
 ;; Parse and validate text form of a C value.  X is U-encoded text, in which
 ;; digits have been converted to unary but other non-digit text may appear.
@@ -64,7 +68,8 @@
 
   ;; split at "+/-" between REAL & IMAGINARY
   (if (not (findstring "i" x))
-      (c.ctor (u2fp x) "0 + 0")
+      (let ((a (u2fp x)))
+        (if a (c.ctor-real a)))
       ;; split at "+" or "-" that isn't part of E+/-
       (foreach (w (word 1 (subst "+" " +" "-" " -" "E " "E" "e " "e" x)))
         ;; one word => imaginary component

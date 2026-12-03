@@ -330,10 +330,11 @@
 
 ;; frexp10
 
-(expect [0 0] (frexp10 0e10))
-(expect [0 0] (frexp10 0.00e10))
-(expect [0.1 1013] (frexp10 1.00e1012))
-(expect [-0.123 -1] (frexp10 -1.23e-2))
+(expect nil (frexp10 "x"))
+(expect [0 0 0 0] (frexp10 0e10))
+(expect [0 0 0 0] (frexp10 0.00e10))
+(expect [0.1 1013 0 0] (frexp10 1.00e1012))
+(expect [0.1 1 -0.123 -1] (frexp10 1-1.23e-2i))
 
 
 ;;--------------------------------
