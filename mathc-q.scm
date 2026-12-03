@@ -158,7 +158,7 @@
 
 ;; c-ln
 
-(define (_ln x p) (_op1 "-ln" x p))
+(define (_ln x ?p) (_op1 "-ln" x p))
 
 (expect 3.14i (_ln -1 3))
 (expect 1.57i (_ln 1i 3))
@@ -194,6 +194,23 @@
 (expect -1 (_^ 2.718281828459045 3.14159265358979323i 14))
 (expect 1 (_^ 1i 4))
 
+;; c-sin
+
+(define (_sin x ?p) (_op1 "-sin" x p))
+
+(expect 0 (_sin 0 8))
+(expect 1 (_sin 1.570796326794896 5))
+(expect 1.1752i (_sin 1i 5))
+(expect -1.1752i (_sin 3.14159+i 5))
+
+;; c-cos
+
+(define (_cos x ?p) (_op1 "-cos" x p))
+
+(expect 1 (_cos 0))
+(expect 0 (_cos 1.5707963 6))
+(expect 1.5431 (_cos 1i 5))
+(expect -1.5431 (_cos 3.14159+i 5))
 
 ;; TODO: Explosions
 

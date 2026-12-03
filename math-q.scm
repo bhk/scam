@@ -102,7 +102,7 @@
     ;; used by vecop
     "c+" "c*"
     ;; used by op1
-    "fc-ln" (vec* "f c" "-round -ln -exp")  ;; TODO: -sin -cos
+    "fc-ln" (vec* "f c" "-round -ln -exp -sin")  ;; TODO: -sin -cos
     ;; used by op
     "fc^" (vec* "u f cx" "+ - * ^ *~ / -cmp -mod -log -atan2"))))
 
@@ -308,7 +308,11 @@
 
 (expect 0.8415 (sin 1 4))
 (expect -0.841 (sin -1.0 3))
+(expect 1.1752i (sin 1i 5))
+
 (expect 0.5403 (cos 1 -4))
+(expect 1.5431 (cos 1i 5))
+
 (expect 0.7853981633974483 (atan 1))
 (expect -0.7854 (atan -1.0 4))
 (expect "NaN" (atan 1 "x"))

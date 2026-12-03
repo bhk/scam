@@ -114,7 +114,7 @@
     ;; foreach evals to nil (for free!) when pod.from-prec returns nil
     (foreach (pod (pod.from-prec prec))
       (if (findstring "i" x)
-          (c2d (native-call (cop-fn name) (d2c x) pod arg3))
+          (c2u (native-call (cop-fn name) (d2c x) pod arg3))
           (or (fp2u (native-call (fop-fn name) (d2fp x) pod arg3))
               (c2u (native-call (fcop-fn name) (d2fp x) pod arg3))))))
 

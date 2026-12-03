@@ -50,6 +50,8 @@
 
 (define `C0 (c.ctor-real FP0))
 (define `C1 (c.ctor-real FP1))
+(define `C2 (c.ctor-real FP2))
+
 
 ;; Parse and validate text form of a C value.  X is U-encoded text, in which
 ;; digits have been converted to unary but other non-digit text may appear.
@@ -128,6 +130,9 @@
 
 (define (cx- xa xb ya yb)
   (c.ctor (f- xa ya) (f- xb yb)))
+
+(define (c- x y)
+  (cx- (c.a x) (c.b x) (c.a y) (c.b y)))
 
 
 (define (cx* xa xb ya yb)
@@ -231,3 +236,36 @@
 
 (define (fc^ fx fy pod)
   (cx^ fx FP0 fy FP0 pod))
+
+
+;; Compute sin(X)
+;;
+(define (cx-sin xa xb pod)
+  (foreach (pod++ (pod+1 pod))
+    ;; sin z = (e^iz - e^-iz)/2i
+    (c/ (c- (cx-exp (f-negate xb) xa pod++)
+            (cx-exp xb (f-negate xa) pod++))
+        (c.ctor FP0 FP2)
+        pod
+        ROUND-NEAR)))
+
+
+(define (c-sin x pod)
+  (cx-sin (c.a x) (c.b x) pod))
+
+
+;; Compute cos(X)
+;;
+(define (cx-cos xa xb pod)
+  (foreach (pod++ (pod+1 (pod+1 pod)))
+    ;; sin z = (e^iz - e^-iz)/2i
+    ;; cos z = (e^iz + e^-iz)/2
+    (c/ (c+ (cx-exp (f-negate xb) xa pod++)
+            (cx-exp xb (f-negate xa) pod++))
+        C2
+        pod
+        ROUND-NEAR)))
+
+
+(define (c-cos x pod)
+  (cx-cos (c.a x) (c.b x) pod))
