@@ -756,7 +756,7 @@
   ;; the most significant digit in A and B.
   (define `(div-count a-place b-place)
     (if (pod.place pod)
-        ;; POD = place: U value (negative => left of decimal; non-negative => right)
+        ;; POD = place: U value (negative => left of decimal)
         (adjust-digit-count
          (adjust-digit-count (._. "0 0" (place-zeros pod)) (0- a-place))
          b-place)

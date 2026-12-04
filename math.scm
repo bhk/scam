@@ -328,16 +328,12 @@
   (op1 "-ln" x p))
 
 
-;; Calculate the logarithm of X to the [precision given by P](#precision).
-;;
-;; B, if given, is the base; if nil, the natural logarithm of X will be
-;; returned.
+;; Calculate the logarithm of X with respect to B, to the [precision given
+;; by P](#precision).
 ;;
 (define (log x ?b ?p)
   &public
-  (if b
-      (op "-log" x b (pod.from-prec p))
-      (ln x p)))
+  (op "-log" x b (pod.from-prec p)))
 
 
 ;; Calculate eˣ to the [precision given by P](#precision).

@@ -183,7 +183,7 @@
 
 (expect 3.3 (log 10 2 2))
 (expect 3.3 (log 1e1 2 2))
-(expect 2.3 (log 10 nil 2))
+(expect "NaN" (log 10 nil 2))
 (expect 1.5708i (log 1i 2.718281828 5))
 (expect "NaN" (log nil 2 2))
 
