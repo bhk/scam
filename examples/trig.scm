@@ -22,7 +22,7 @@
 ;; atan(x) = ∑ [n ≥ 0] (-1)ⁿ * x²ⁿ⁺¹ / (2n+1)  , n ≥ 0
 ;;
 (define (appx-atan x place)
-  (atan-loop x 1 0 (0- (*~ x x place)) place))
+  (atan-loop x 1 0 (- (*~ x x place)) place))
 
 
 ;; Calculate PI to within 10^PLACE.
@@ -93,13 +93,13 @@
     (pi (+ (log10i x) (abs place))))
 
   (if (filter "-%" x)
-      (0- (appx-sin (0- x) place))
+      (- (appx-sin (- x) place))
       (if (< x 0.8)
-          (sin-loop 2 x 0 (0- (*~ x x place)) place)
+          (sin-loop 2 x 0 (- (*~ x x place)) place)
           (if (> x 6.2832)
               (appx-sin (mod x (* PI 2)) place)
               (if (> x 3.1416)
-                  (0- (appx-sin (- x PI) place))
+                  (- (appx-sin (- x PI) place))
                   (if (> x 1.5707)
                       (appx-sin (- PI x) place)
                       (appx-cos (- (/ PI 2 place) x) place)))))))
@@ -119,15 +119,15 @@
     (pi (+ (log10i x) (abs place))))
 
   (if (filter "-%" x)
-      (appx-cos (0- x) place)
+      (appx-cos (- x) place)
       (if (< x 0.8)
-          (sin-loop 1 1 0 (0- (*~ x x place)) place)
+          (sin-loop 1 1 0 (- (*~ x x place)) place)
           (if (> x 6.2832)
               (appx-cos (mod (abs x) (* PI 2)) place)
               (if (> x 3.1416)
                   (appx-cos (- (* PI 2) x) place)
                   (if (> x 1.5708)
-                      (0- (appx-cos (- PI x) place))
+                      (- (appx-cos (- PI x) place))
                       (appx-sin (- (/ PI 2 place) x) place)))))))
 
 

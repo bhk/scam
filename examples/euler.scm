@@ -38,7 +38,7 @@
 
 ;; round x up to the next multiple of n (result >= x)
 (define (round-up x n)
-  (+ x (- n (1+ (mod (- x 1) n)))))
+  (+ x (mod (- x) n)))
 
 ;; test
 (expect 14 (round-up 11 7))

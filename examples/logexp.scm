@@ -39,7 +39,7 @@
   (*~ 2 (arctanh-seq (/ (- x 1) (+ x 1) place) place) place))
 
 
-(expect -0.693147180559945 (log-small 0.5 16))
+(expect -0.6931471805599452 (log-small 0.5 16))
 
 
 ;;----------------------------------------------------------------
@@ -120,7 +120,7 @@
 
 
 (define (log-10 digits)
-  (0- (log-fr 0.1 digits)))
+  (- (log-fr 0.1 digits)))
 
 (expect 2.302585 (round (log-10 7) 7))
 
