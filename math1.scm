@@ -33,7 +33,7 @@
 
 ;; Return a list with U words, all "0".  U may have digits larger than 9.
 ;;
-(define (u-zeros u)
+(define (i-zeros u)
   &public
   (if (filter-out "-% 0" u)
       (subst 1 " 0"
@@ -47,15 +47,15 @@
 ;;--------------------------------
 
 
-;; The rounding digit position (U-encoded exponent), or nil if POD is
+;; The rounding digit position (UI exponent), or nil if POD is
 ;; specified as significant digits.
 (define `(pod.place pod)
   &public
   (filter "0% -%" pod))
 
 
-;; Number of significant digits (decimal), or nil if POD is specified as a
-;; digit position.
+;; Number of significant digits (ASCII decimal), or nil if POD is specified
+;; as a digit position.
 (define `(pod.digits pod)
   &public
   (filter-out "0% -%" pod))
@@ -65,13 +65,13 @@
 (define `(pod.size pod xpo)
   &public
   (or (pod.digits pod)
-      (u2d (u- xpo pod))))
+      (u2d (i- xpo pod))))
 
 
 (define `(pod.usize pod xpo)
   &public
   (if (pod.place pod)
-      (u- xpo pod)
+      (i- xpo pod)
       (d2u pod)))
 
 
@@ -80,7 +80,7 @@
 ;;
 ;;   PREC                      POD
 ;;   ---------                 -------
-;;   +N, -N, 0 =>  place   =>  +U, U      U-encoded exponent
+;;   +N, -N, 0 =>  place   =>  +U, U      UI exponent
 ;;   1-9+      =>  digits  =>  1-9+       decimal significant digits
 ;;   nil       =>  digits  =>  16
 ;;   other     => invalid  =>  nil
@@ -106,7 +106,7 @@
 (define `(pod+1 pod)
   &public
   (if (pod.place pod)
-      (u-1 pod)
+      (i-1 pod)
       (1+ pod)))
 
 
@@ -117,9 +117,9 @@
 (define `FP0 &public "0 + 0")
 (define `FP1 &public "01 + 01")
 
-(define `(fp.xpo n) &public (word 1 n))        ;; exponent (U-encoded)
+(define `(fp.xpo n) &public (word 1 n))        ;; exponent (UI)
 (define `(fp.sign n) &public (word 2 n))       ;; sign
-(define `(fp.uf n) &public (nth-rest 3 n))     ;; fraction (UF-encoded)
+(define `(fp.uf n) &public (nth-rest 3 n))     ;; fraction (UF)
 (define `(fp.msd n) &public (word 3 n))        ;; most significant digit of UF
 (define `(fp.uf<<1 n) &public (nth-rest 4 n))  ;; remainder of digits of UF
 
@@ -138,13 +138,13 @@
   (if (filter 0 (word 1 uf))
       (if (findstring 1 (word 2 uf))
           ;; fast path for common case
-          (fp.ctor (u-1 exp) sign (rest uf))
+          (fp.ctor (i-1 exp) sign (rest uf))
           (if (not (findstring 1 uf))
               FP0
               (let ((zeros (subst "001" "0 01" (smash uf)))
                     (sign sign)
                     (exp exp))
-                (fp.ctor (u-sub-m exp (u-add-ones 0 (subst 0 1 (word 1 zeros))))
+                (fp.ctor (Mi- exp (i-add-ones 0 (subst 0 1 (word 1 zeros))))
                          sign
                          (or (native-strip (spread (rest zeros))) 0)))))
       (if uf
@@ -184,7 +184,7 @@
       (if (filter 0 (word 2 frac>>1))
           (fp.new exp sgn (rest frac>>1))
           (fp.ctor exp sgn (or (rest frac>>1) 0)))
-      (fp.ctor (u+1 exp) sgn frac>>1)))
+      (fp.ctor (i+1 exp) sgn frac>>1)))
 
 
 ;; Return value of `(trunc X)` as a UI value (signed, U-encoded).
@@ -193,7 +193,7 @@
   &public
   (if (n>0? (fp.xpo x))
       (.. (findstring "-" (fp.sign x))
-          (smash (subst 9 nil (filter "0%" (join (u-zeros (fp.xpo x))
+          (smash (subst 9 nil (filter "0%" (join (i-zeros (fp.xpo x))
                                                  (subst 0 9 (fp.uf x)))))))
       0))
 
@@ -212,7 +212,7 @@
       (or (if (not (word 9 (spread pos)))
               (nth-rest (u2d pos) uf<<1))
           0)
-      (native-strip (._. (u-zeros (abs pos)) uf))))
+      (native-strip (._. (i-zeros (abs pos)) uf))))
 
 
 ;; Return (X / 10ᵖ) mod 10.  Result is UF fraction, remainder/10.
@@ -229,7 +229,7 @@
 (define (ui2fp i)
   &public
   (define `exp
-    (u-carry-all (.. 0 (subst "-" nil 1 nil 0 1 i))))
+    (i-carry-all (.. 0 (subst "-" nil 1 nil 0 1 i))))
   (if (findstring 1 i)
       (._. exp (subst "0" " 0" (patsubst "0%" "+0%" i)))
       FP0))
@@ -246,11 +246,11 @@
 (define (u2fp u ?n-exp ?n-sign ?n-frac)
   &public
   ;; U-strings cannot contain 2; they have been converted to "011".
-  (define `(u-begins? prefix u)
+  (define `(begins? prefix u)
     (findstring (.. 2 prefix) (.. 2 u)))
-  (define `(u-rm-prefix prefix u)
+  (define `(rm-prefix prefix u)
     (subst (.. 2 prefix) "" (.. 2 u)))
-  (define `(u-rm-suffix suffix u)
+  (define `(rm-suffix suffix u)
     (subst (.. suffix 2) "" (.. u 2)))
 
   (cond
@@ -260,7 +260,7 @@
         (begin
           (define `exp
             (if (or n-exp (word 10 (spread u)) (filter "00%" (.. u "0")))
-                (u-add-ones (or n-exp 0) (subst 1 nil 0 1 u))
+                (i-add-ones (or n-exp 0) (subst 1 nil 0 1 u))
                 (.. "0" (subst 1 nil 0 1 u))))
           (fp.new exp
                   (or n-sign "+")
@@ -275,8 +275,8 @@
                 (u2fp (word 1 parts) en))))))
 
    ;; Strip (valid) sign prefix: valid-signed("-" ++ N) <=> valid-unsigned(N)
-   ((u-begins? "-0" u)
-    (u2fp (u-rm-prefix "-" u) n-exp "-"))
+   ((begins? "-0" u)
+    (u2fp (rm-prefix "-" u) n-exp "-"))
 
    ;; Extract fractional part
    ((findstring "." u)
@@ -284,7 +284,7 @@
     (foreach (f (lastword (subst "." " " u)))
       (if (non-digit? f)
           nil
-          (u2fp (subst "." "x" (u-rm-suffix (.. "." f) u))
+          (u2fp (subst "." "x" (rm-suffix (.. "." f) u))
                 n-exp
                 n-sign
                 (spread f)))))
@@ -292,9 +292,8 @@
    ))
 
 
-;; Convert FP to a U-encoded decimal floating point string.  Digits
-;; are denoted in unary form (0, 01, 011, ...) but a decimal point and
-;; exponent may also appear.
+;; Convert FP to a U-encoded string.  Digits are denoted in unary form (0,
+;; 01, 011, ...) but a decimal point and exponent may also appear.
 ;;
 (define (fp2u x)
   &public
@@ -327,7 +326,7 @@
                 ;; Two spaces before "e" allow preceding redundant
                 ;; zeros to be trimmed; "." after the exponent
                 ;; preserves its trailing zeros.
-                "  e" (subst "+-" "-" (.. "+" (u-1 exp))) "."))))
+                "  e" (subst "+-" "-" (.. "+" (i-1 exp))) "."))))
 
     (.. (findstring "-" sgn)
             ;; Remove trailing 0's after "." and trailing "." after digits
@@ -400,7 +399,7 @@
         (if (filter "-%" num-digits)
             ;; Rounding place is to the left of EXP => 0 unless mode=CEILING
             (if (filter ROUND-AWAY uns-mode)
-                (fp.ctor (u+1 pod) (fp.sign x) "01")
+                (fp.ctor (i+1 pod) (fp.sign x) "01")
                 FP0)
             ;; num-digits 0 or greater
             (fp.ctor<<1 (fp.xpo x)
@@ -419,12 +418,12 @@
   (define `b-pad
     (if (findstring "-" (subst "10" "-" (._. ae be)))
         ;; multi-digit ae or be
-        (subst 1 "0 " (tally (spread (u- ae be))))
+        (subst 1 "0 " (tally (spread (i- ae be))))
         ;; single-digit exponents
         (subst be nil 1 "0 " ae)))
 
   (cond
-   ((u< ae be)
+   ((i< ae be)
     (f+x be bs bf ae as af))
 
    ((filter as bs)
@@ -463,7 +462,7 @@
 ;;
 (define (f* a b)
   &public
-  (define `exp (u+ (fp.xpo a) (fp.xpo b)))
+  (define `exp (i+ (fp.xpo a) (fp.xpo b)))
   (define `sgn (sign-mul (fp.sign a) (fp.sign b)))
   (define `m (uv-mul (fp.uf a) (fp.uf b)))
   (and a b (fp.new exp sgn m)))
@@ -487,7 +486,7 @@
    pod x y
    ;; Add one to `exp` because the product might round up to the next place,
    ;; so uf-round-at shifts the fraction (divides it by 10).
-   (foreach (exp (u+ (fp.xpo x) (fp.xpo y)))
+   (foreach (exp (i+ (fp.xpo x) (fp.xpo y)))
      (foreach (digits (pod.size pod exp))
        (define `(digits-from f)
          (native-strip
@@ -505,8 +504,8 @@
                     pod ROUND-NEAR))))))
 
 
-;; Called from `op`.
-(define (u*~ x y pod)
+;; o2 operator
+(define (i*~ x y pod)
   (fp2u (f*~ (ui2fp x) (ui2fp y) pod)))
 
 
@@ -546,7 +545,7 @@
 
    ;; Now: X.UF >= 0.1,  Y.UF >= 0.1
    (pod
-    (let ((q.exp_ (u-sub-m (fp.xpo x) (fp.xpo y)))
+    (let ((q.exp_ (Mi- (fp.xpo x) (fp.xpo y)))
           (x.uf_ x.uf)
           (y.uf y.uf)
           (q.sgn q.sgn)
@@ -556,7 +555,7 @@
 
       ;; ensure X < Y when calling uf-div
       (define `x.uf (if xlt? x.uf_ (>>1 x.uf_)))
-      (define `q.exp (if xlt? q.exp_ (u+1 q.exp_)))
+      (define `q.exp (if xlt? q.exp_ (i+1 q.exp_)))
 
       (foreach (q.exp q.exp)
         (foreach (num-digits (pod.size pod q.exp))
@@ -564,15 +563,15 @@
               ;; Rounding place is to the left of Q.EXP
               ;; result = 0 unless uns-mode=AWAY
               (if (filter ROUND-AWAY uns-mode)
-                  (fp.ctor (u+1 pod) q.sgn "01")
+                  (fp.ctor (i+1 pod) q.sgn "01")
                   FP0)
 
               ;; Non-negative num-digits
               (fp.ctor<<1 q.exp q.sgn (uf-div x.uf y.uf num-digits uns-mode)))))))))
 
 
-;; called from `op`
-(define (u/ x y pod mode)
+;; o2 operator
+(define (i/ x y pod mode)
   (fp2u (f/ (ui2fp x) (ui2fp y) pod mode)))
 
 
@@ -608,7 +607,7 @@
           (f+ b m)
           m)))
 
-   ((u< (fp.xpo a) (fp.xpo b))
+   ((i< (fp.xpo a) (fp.xpo b))
     a)
 
    (else
@@ -616,15 +615,15 @@
             (fp.sign a)
             (uf-div (>>1 (fp.uf a))
                     (fp.uf b)
-                    (u2d (u-sub-m (u+1 (fp.xpo a)) (fp.xpo b)))
+                    (u2d (Mi- (i+1 (fp.xpo a)) (fp.xpo b)))
                     ROUND-REMAINDER)))))
 
 
-;; called from `op`
-(define (u-mod x y)
+;; o2 operator
+(define (i-mod x y)
   (if (findstring "-" (.. x y))
       (fp2u (f-mod (ui2fp x) (ui2fp y)))
-      (u-div-uns x y ROUND-REMAINDER)))
+      (i-div-uns x y ROUND-REMAINDER)))
 
 
 ;; Truncate FX (towards zero).
@@ -635,7 +634,7 @@
       ;; Avoid using EXP as a word index if it's too large
       (if (word 9 (spread (fp.xpo fx)))
           fx
-          (wordlist 1 (u2d (u-add-ones (fp.xpo fx) 11)) fx))
+          (wordlist 1 (u2d (i-add-ones (fp.xpo fx) 11)) fx))
       (if fx FP0)))
 
 
@@ -677,7 +676,7 @@
   (cond
    ;; Both are positive
    ((findstring (findstring "+ 01" a) b)
-    (or (u-cmp (fp.xpo a) (fp.xpo b))
+    (or (i-cmp (fp.xpo a) (fp.xpo b))
         (uf-cmp (fp.uf a) (fp.uf b))))
 
    ;; Treat NaN as less than everything else

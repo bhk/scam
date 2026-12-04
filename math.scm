@@ -92,16 +92,30 @@
 
 ;; computed function names for integer, floating, and complex operators
 
-(declare (u))  ;; UI in, U out (either UI or fp2u)
-(declare (f))  ;; FP in and out
-(declare (c))  ;; C in and out
-(declare (cx)) ;; (FREAL,FIMAG) in, C out
-(declare (fc)) ;; FP in, C out
-(define `(uop-fn name) (.. (native-name u) name))
-(define `(fop-fn name) (.. (native-name f) name))
-(define `(cop-fn name) (.. (native-name c) name))
-(define `(cxop-fn name) (.. (native-name cx) name))
-(define `(fcop-fn name) (.. (native-name fc) name))
+;; UI -> U
+(define `(iop-fn name)
+  (declare (i))
+  (.. (native-name i) name))
+
+;; FP -> FP
+(define `(fop-fn name)
+  (declare (f))
+  (.. (native-name f) name))
+
+;; C -> C
+(define `(cop-fn name)
+  (declare (c))
+  (.. (native-name c) name))
+
+;; (FP,FP) -> C
+(define `(cxop-fn name)
+  (declare (cx))
+  (.. (native-name cx) name))
+
+;; FP -> C
+(define `(fcop-fn name)
+  (declare (fc))
+  (.. (native-name fc) name))
 
 
 ;; Call a function that operates on a single number, via one of:
@@ -109,7 +123,7 @@
 ;;   (fc<NAME> FLOAT POD ARG3) -> COMPLEX
 ;;   (c<NAME> COMPLEX POD ARG3) -> COMPLEX
 ;;
-(define (op1 name x prec ?arg3)
+(define (o1 name x prec ?arg3)
   (define `uresult
     ;; foreach evals to nil (for free!) when pod.from-prec returns nil
     (foreach (pod (pod.from-prec prec))
@@ -130,7 +144,7 @@
 ;; Result is decimal.
 ;;
 (define `(d-round x prec mode)
-  (op1 "-round" x prec mode))
+  (o1 "-round" x prec mode))
 
 
 ;; `op` dispatches to computed function names after validating the
@@ -148,9 +162,9 @@
 ;; POD = (pod.from-prec ...) output, or nil (for exact functions)
 ;; IS-CMP => pass nil values to f<NAME>, do not call convert result to decimal.
 ;;
-(define `(op-macro name x y pod is-cmp ?arg4)
-  (define `(ufn x y)
-    (native-call (uop-fn name) x y pod arg4))
+(define `(o2-macro name x y pod is-cmp ?arg4)
+  (define `(ifn x y)
+    (native-call (iop-fn name) x y pod arg4))
   (define `(ffn x y)
     (native-call (fop-fn name) (u2fp x) (u2fp y) pod arg4))
   (define `(fcfn x y)
@@ -164,23 +178,23 @@
 
   (define `uresult
    (foreach (pair (d2u (subst " " "?" (.. x ":" y))))
-     (define `ux (filter-out ":%" (subst ":" " :" pair)))
-     (define `uy (word 2 (subst ":" ": " pair)))
+     (define `x (filter-out ":%" (subst ":" " :" pair)))
+     (define `y (word 2 (subst ":" ": " pair)))
 
-     ;; See if both UX and UY are normalized: non-nil, contain only digits
+     ;; See if both X and Y are normalized: non-nil, contain only digits
      ;; and maybe one "-", and no extraneous leading zero
      (if (filter 99 (subst ":-" ":" ":0" 9 90 nil 1 nil 0 nil (.. ":" pair)))
          ;; unsigned integer
-         (ufn ux uy)
+         (ifn x y)
          ;; not simple unsigned integers
          (if (findstring "i" pair)
              (if is-cmp
-                 (cfn ux uy)
-                 (c2u (cfn ux uy)))
+                 (cfn x y)
+                 (c2u (cfn x y)))
              (if is-cmp
-                 (ffn ux uy)
-                 (or (fp2u (ffn ux uy))
-                     (c2u (fcfn ux uy))))))))
+                 (ffn x y)
+                 (or (fp2u (ffn x y))
+                     (c2u (fcfn x y))))))))
 
   (if is-cmp
       uresult
@@ -188,12 +202,12 @@
 
 
 ;; The compiler optimizes this function body for the non-cmp case.
-(define (op name x y ?pod ?arg4)
-  (op-macro name x y pod nil arg4))
+(define (o2 name x y ?pod ?arg4)
+  (o2-macro name x y pod nil arg4))
 
 
-(define `(op-cmp name x y)
-  (op-macro name x y nil 1))
+(define `(o2-cmp name x y)
+  (o2-macro name x y nil 1))
 
 
 (define (num-reduce v opfn parse)
@@ -214,7 +228,7 @@
 
   (define `u-result
     (cond (is-valid-ints?
-           (num-reduce v (uop-fn name) (lambda (x) x)))
+           (num-reduce v (iop-fn name) (lambda (x) x)))
           ((findstring "i" v)
            (c2u (num-reduce v (cop-fn name) u2c)))
           (else
@@ -229,10 +243,6 @@
   (vecop "+" (d2u v) 0))
 
 
-(expect 6 (addv [1 2 3]))
-(expect 6.1 (addv [1.1 2 3]))
-(expect 6+i (addv [1 2+i 3]))
-
 (define `(mulv v)
   (vecop "*" (d2u v) 1))
 
@@ -246,7 +256,7 @@
 
 
 (define (cmp x y)
-  (op-cmp "-cmp" x y))
+  (o2-cmp "-cmp" x y))
 
 
 ;;--------------------------------
@@ -260,7 +270,7 @@
   &public
   (if others
       (addv (._. x y others))
-      (op "+" x y)))
+      (o2 "+" x y)))
 
 
 ;; Negate a number without validation or canonicalization.
@@ -281,7 +291,7 @@
 (define `(- x ?y)
   &public
   (if y
-      (op "-" x y)
+      (o2 "-" x y)
       (0- x)))
 
 
@@ -291,7 +301,7 @@
   &public
   (if others
       (mulv (._. x y others))
-      (op "*" x y)))
+      (o2 "*" x y)))
 
 
 ;; Return X / Y to the [precision specified by P](#precision).  The answer
@@ -301,14 +311,14 @@
 ;;
 (define `(/ x y ?p ?mode)
   &public
-  (op "/" x y (pod.from-prec p) (xlat-mode mode)))
+  (o2 "/" x y (pod.from-prec p) (xlat-mode mode)))
 
 
 ;; Return floor(X / Y): the largest integer less than or equal to X/Y.
 ;;
 (define (// x y)
   &public
-  (op "/" x y 0 ROUND-FLOOR))
+  (o2 "/" x y 0 ROUND-FLOOR))
 
 
 ;; Compute X*Y to the [precision specified by P](#precision).  The result
@@ -316,14 +326,14 @@
 ;;
 (define `(*~ x y ?p)
   &public
-  (op "*~" x y (pod.from-prec p)))
+  (o2 "*~" x y (pod.from-prec p)))
 
 
 ;; Compute xʸ to the [precision given by P](#precision).
 ;;
 (define `(^ x y ?p)
   &public
-  (op "^" x y (pod.from-prec p)))
+  (o2 "^" x y (pod.from-prec p)))
 
 
 ;; Return the remainder of floor(X/Y).
@@ -332,7 +342,7 @@
 ;;
 (define `(mod x y)
   &public
-  (op "-mod" x y))
+  (o2 "-mod" x y))
 
 
 ;; Calculate the natural logarithm of X to the [precision given by
@@ -340,7 +350,7 @@
 ;;
 (define (ln x ?p)
   &public
-  (op1 "-ln" x p))
+  (o1 "-ln" x p))
 
 
 ;; Calculate the logarithm of X with respect to B, to the [precision given
@@ -348,14 +358,14 @@
 ;;
 (define (log x ?b ?p)
   &public
-  (op "-log" x b (pod.from-prec p)))
+  (o2 "-log" x b (pod.from-prec p)))
 
 
 ;; Calculate eˣ to the [precision given by P](#precision).
 ;;
 (define (exp x ?p)
   &public
-  (op1 "-exp" x p))
+  (o1 "-exp" x p))
 
 
 ;; Return the angle between the X axis and the line from the origin to the
@@ -368,7 +378,7 @@
 ;;
 (define (atan2 y x ?p)
   &public
-  (op "-atan2" y x (pod.from-prec p)))
+  (o2 "-atan2" y x (pod.from-prec p)))
 
 
 ;; Equivalent to (round x 0 "-").
@@ -502,14 +512,14 @@
 ;;
 (define `(sin x ?p)
   &public
-  (op1 "-sin" x p))
+  (o1 "-sin" x p))
 
 
 ;; Compute the cosine of X to the [precision given by P](#precision).
 ;;
 (define `(cos x ?p)
   &public
-  (op1 "-cos" x p))
+  (o1 "-cos" x p))
 
 
 ;; Compute π to the [precision given by P](#precision).
@@ -526,7 +536,7 @@
 ;;
 (define (atan m ?p)
   &public
-  (op1 "-atan" m p))
+  (o1 "-atan" m p))
 
 
 ;; Return the fraction and exponent portions of X.
@@ -583,7 +593,7 @@
       (.. n "0 " n "1 " n "2 " n "3 " n "4 "
           n "5 "n "6 " n "7 " n "8 " n "9 ")))
 
-  (if (u< max min)
+  (if (i< max min)
       nil
       (uv-trim (lastword min)
                (subst (lastword max) "0" U9)
@@ -613,7 +623,7 @@
     (subst 99 "x" "9-0" nil 9 nil 1 nil 0 nil (.. 9 a 9 b 9)))
 
   ;; Remove sign and extraneous leading zeros.
-  (define `(u-prep u)
+  (define `(i-prep u)
     (or (native-strip
          (subst "0" " 0" (filter "01%" (subst "-" nil "01" " 01" u))))
         0))
@@ -621,7 +631,7 @@
   (strip
    (if (non-integers? a b)
        (f-range (u2fp a) (u2fp b))
-       (uv-sign-range (u-prep a) (u-prep b) (u<0? a) (u<0? b)))))
+       (uv-sign-range (i-prep a) (i-prep b) (i<0? a) (i<0? b)))))
 
 
 ;; Return a vector of numbers ranging from X to Y.  X and Y must be integers
@@ -680,7 +690,7 @@
 
 ;; Return the 9's complement of a U value.
 ;;
-(define `(u-complement-digits u)
+(define `(complement-digits u)
   (neg-rreduce (subst 1 "~" 0 U9 u)))
 
 
@@ -694,12 +704,12 @@
 (define (lex-exp u)
   (if (n>0? u)
       (patsubst "0111111111%" "%" (lex-uns u))
-      (u-complement-digits (lex-uns (subst "-" nil u)))))
+      (complement-digits (lex-uns (subst "-" nil u)))))
 
 
 (define (f-lex n)
   (if (fp<0? n)
-      (.. "-" (u-complement-digits (f-lex (f-negate n))) ":")
+      (.. "-" (complement-digits (f-lex (f-negate n))) ":")
       (if (findstring 1 (fp.uf n))
           (.. (lex-exp (fp.xpo n)) (fp.uf n))
           "0")))

@@ -9,7 +9,7 @@
 ;; Utilities
 ;;----------------------------------------------------------------
 
-;; _op1 & _op2: complex-specific versions of `f1` and `op`
+;; _op1 & _op2: complex-specific versions of `o1` and `o2`
 
 (define (_op1 name x ?p ?arg4)
   (declare (cx))

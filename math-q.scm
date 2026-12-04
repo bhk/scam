@@ -37,29 +37,29 @@
 
 ;; test `op` validation and dispatch
 
-(define (u-optest x y) "01")
+(define (i-optest x y) "01")
 (define (f-optest x y) (and x y "01 + 011"))
 (define (cx-optest xa xb ya yb) (and xa xb ya yb (C 3)))
-(define (optest x y) (op "-optest" x y))
+(define (o2test x y) (o2 "-optest" x y))
 
-(expect 1 (optest 0 -1))
-(expect 1 (optest -0 1234))
-(expect 2 (optest 00 1))
-(expect 2 (optest 0.0 1))
-(expect 2 (optest 00.0 1))
-(expect 3 (optest 0 1i))
-(expect 3 (optest 1i 2))
+(expect 1 (o2test 0 -1))
+(expect 1 (o2test -0 1234))
+(expect 2 (o2test 00 1))
+(expect 2 (o2test 0.0 1))
+(expect 2 (o2test 00.0 1))
+(expect 3 (o2test 0 1i))
+(expect 3 (o2test 1i 2))
 
-(expect NaN (optest NaN 1))
-(expect NaN (optest nil 1))
-(expect NaN (optest 1 nil))
-(expect NaN (optest "-" 1))
-(expect NaN (optest "--" 1))
-(expect NaN (optest "--1" 1))
-(expect NaN (optest "- 0" 1))
-(expect NaN (optest "1 " 1))
-(expect NaN (optest "01" " 01"))
-(expect NaN (optest "01" "01 "))
+(expect NaN (o2test NaN 1))
+(expect NaN (o2test nil 1))
+(expect NaN (o2test 1 nil))
+(expect NaN (o2test "-" 1))
+(expect NaN (o2test "--" 1))
+(expect NaN (o2test "--1" 1))
+(expect NaN (o2test "- 0" 1))
+(expect NaN (o2test "1 " 1))
+(expect NaN (o2test "01" " 01"))
+(expect NaN (o2test "01" "01 "))
 
 ;; test vecop validation and dispatch
 
@@ -95,13 +95,14 @@
   (._.
    ;; used by vecop
    "c+" "c*"
-   ;; used by op1
+   ;; used by o1
    "fc-ln" (vec* "f c" "-round -ln -exp -sin -cos -atan")
-   ;; used by op
-   "fc^" (vec* "u f cx" "+ - * ^ *~ / -cmp -mod -log -atan2")))
+   ;; used by o2
+   "fc^" (vec* "i f cx" "+ - * ^ *~ / -cmp -mod -log -atan2")))
 
 (foreach (suffix computed)
-  (define `fname (subst "op" suffix (native-name op)))
+  (declare (X))
+  (define `fname (subst "X" suffix (native-name X)))
   (expect fname (if (native-bound? fname) fname)))
 
 ;; +

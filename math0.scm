@@ -60,7 +60,7 @@
 (define `T10 &public "1111111111")
 
 
-;; Non-nil if X > 0.  X may be in decimal *or* (perhaps signed) U format.
+;; Non-nil if X > 0.  X may be in decimal *or* UI format.
 ;;
 (define `(n>0? x)
   &public
@@ -72,22 +72,22 @@
   (filter-out "-0" (filter "-%" x)))
 
 
-(define `(u<0? u)
+(define `(i<0? u)
   &public
   (findstring 1 (filter "-%" u)))
 
 
-(define `(u>0? u)
+(define `(i>0? u)
   &public
   (filter-out "-% 0" u))
 
 
-(define `(u<=0? u)
+(define `(i<=0? u)
   &public
   (filter "-% 0" u))
 
 
-(define `(u0- x)
+(define `(i0- x)
   &public
   (subst "--" "" (.. "-" x)))
 
@@ -124,23 +124,23 @@
   (filter "09" (.. u "9")))
 
 
-(define (u-carry-fn u nines zeros)
+(define (i-carry-fn u nines zeros)
   (subst (.. nines 1) (.. 1 zeros)
          (if (findstring (.. nines nines 1) u)
-             (u-carry-fn u (.. nines nines) (.. zeros zeros))
+             (i-carry-fn u (.. nines nines) (.. zeros zeros))
              u)))
 
 
-;; Reduce digits in U to 0..9 by carry propagation.  U may have digits with
+;; Reduce digits in I to 0..9 by carry propagation.  I may have digits with
 ;; values from 0 to 27, but MUST already have enough digits to hold the
 ;; resulting value.  (If carry propagates from the top digit, a mal-formed
 ;; result beginning with "1" (not "01") will result.)
 ;;
-(define `(u-carry u)
-  (foreach (w (subst U10 "10" u))
+(define `(i-carry i)
+  (foreach (w (subst U10 "10" i))
     ;; Now digits in W are <= 18.
     (if (findstring U10 w)
-        (u-carry-fn w U9 0)
+        (i-carry-fn w U9 0)
         w)))
 
 
@@ -149,7 +149,7 @@
 ;;
 (define `(uf-carry uf)
   &public
-  (filter "0%" (spread (u-carry (smash uf)))))
+  (filter "0%" (spread (i-carry (smash uf)))))
 
 
 ;; Add A to B.  A, B, and result are UF-encoded.  Result is modulo 1.
@@ -159,11 +159,11 @@
   (uf-carry (subst "10" "1" "00" 0 (join a b))))
 
 
-;; Remove extraneous leading zeros from a U-encoded non-negative integer.
+;; Remove extraneous leading zeros from a non-negative UI value.
 ;;
-(define `(u-norm-uns u)
+(define `(i-norm-uns i)
   &public
-  (.. 0 (smash (rest (subst "01" "0 1" u)))))
+  (.. 0 (smash (rest (subst "01" "0 1" i)))))
 
 
 (define `(neg-digits u)
@@ -205,12 +205,12 @@
 
 
 ;; Assert: at most one "~" in each digit
-(define (borrow-n u zeros)
-  (if (findstring (.. zeros "~") u)
+(define (borrow-n i zeros)
+  (if (findstring (.. zeros "~") i)
       (subst (.. zeros "~") (.. "~" (subst 0 U9 zeros))
              "1~" nil
-             (borrow-n u (.. zeros zeros)))
-      u))
+             (borrow-n i (.. zeros zeros)))
+ i))
 
 
 ;; Zero-extend X on the left to have numdigits(X) + numdigits(Y) digits
@@ -220,17 +220,17 @@
 
 
 ;; Eliminate "~" digits by borrowing from 1's in more significant places.
-;; On entry, digits in U may contain all 1's or all ~'s (up to 9 of them).
+;; On entry, digits in I may contain all 1's or all ~'s (up to 9 of them).
 ;; If there are no 1's to borrow from, one or more "~" digits may remain in
 ;; the result.
 ;;
-(define `(borrow-macro u)
-  (borrow-n (neg-rreduce (subst "0~" "~0111111111" u)) "0"))
+(define `(borrow-macro i)
+  (borrow-n (neg-rreduce (subst "0~" "~0111111111" i)) "0"))
 
 
 ;; Return abs(A) - abs(B).  Might return "-0" or leading zeros.
 ;;
-(define (u-sub-abs a b)
+(define (i-sub-abs a b)
   ;; add "unary negative" B to A
   (define `x
     (subst "-" nil "10" "1" "00" 0
@@ -250,39 +250,39 @@
         u)))
 
 
-;; Add two U-values, returning a normalized U-value (no extraneous leading
-;; zeros, and no "-0" value).
+;; Add two UI numbers, returning a normalized UI number (no extraneous
+;; leading zeros, and 0 for -0.
 ;;
-(define (u+ a b)
+(define (i+ a b)
   &public
 
   ;; Eliminate redundant leading zeros and signs, perserving sign.
-  (define `(u-norm u)
+  (define `(i-norm u)
     (patsubst "-0" 0 (smash (patsubst "0%" 0 (subst "--" nil "01" "0 1"
                                                     "-" "- " u)))))
 
   ;; Note: Assumes both A and B have the same sign
-  (define `(u-add-abs a b)
-    (u-carry
+  (define `(i-add-abs a b)
+    (i-carry
      (smash
       (subst "-" nil "10" "1" "00" "0"
              (join (lzpad b a) (lzpad a b))))))
 
-  (u-norm
+  (i-norm
     (.. (findstring "-" a)
         (if (findstring "9-0" (.. 9 (findstring "-" a) b))
-            (u-sub-abs a b)
-            (u-add-abs a b)))))
+            (i-sub-abs a b)
+            (i-add-abs a b)))))
 
 
-(define `(u-sub-m a b)
+(define `(Mi- a b)
   &public
-  (u+ a (u0- b)))
+  (i+ a (i0- b)))
 
 
-(define (u- a b)
+(define (i- a b)
   &public
-  (u-sub-m a b))
+  (Mi- a b))
 
 
 ;; Subtract B from A.  Result is modulo 1.
@@ -307,40 +307,40 @@
          u))
 
 
-(define `(u-cmp-unsigned a b)
+(define `(i-cmp-unsigned a b)
   &public
   (word 1 (cmp-reduce (join (lzpad a b) (lzpad (neg-digits b) a)))))
 
 
-;; Compare A to B.  A and B can be U-numbers *or* UV/UF-numbers.
+;; Compare A to B, two UI values.
 ;;
 ;;   If A>B, return "1..."  (word consisting of 1's)
 ;;   If A=B, return nil
 ;;   If A<B, return "~..."  (word consisting of ~'s)
 ;;
-(define (u-cmp a b)
+(define (i-cmp a b)
   &public
   (if (findstring "-" (.. a b))
       (if (findstring 1 (.. a b))
           (if (findstring "-" a)
               (if (findstring "-" b)
-                  (u-cmp (subst "-" nil b) (subst "-" nil a))
+                  (i-cmp (subst "-" nil b) (subst "-" nil a))
                   "~")
               1))
-      (u-cmp-unsigned a b)))
+      (i-cmp-unsigned a b)))
 
 
-(define `(u< a b)
+(define `(i< a b)
   &public
-  (findstring 1 (u-cmp b a)))
+  (findstring 1 (i-cmp b a)))
 
 
-(define `(u>= a b)
+(define `(i>= a b)
   &public
-  (not (u< a b)))
+  (not (i< a b)))
 
 
-;; Compare A to B.  The return value is as for `u-cmp`.
+;; Compare A to B.  The return value is as for `i-cmp`.
 ;; A and B may contain extraneous spaces.
 ;;
 (define (uf-cmp a b)
@@ -386,40 +386,40 @@
 
 ;; Propagate carry until all digits are proper (9 or less).
 ;;
-(define (u-carry-all u)
+(define (i-carry-all u)
   &public
   (if (findstring U10 u)
-      (u-carry-all
+      (i-carry-all
        (patsubst "-1%" "-01%"
                  (patsubst "1%" "01%" (subst T10 "X0" "0X" 1 u))))
       u))
 
 
-;; Increment U by one for each "1" in ONES.  ONES is a string containing
+;; Increment I by one for each "1" in ONES.  ONES is a string containing
 ;; an arbitrary number of "1" characters.
 ;;
-(define (u-add-ones e ones)
+(define (i-add-ones i ones)
   &public
-  (or (filter-out "-% %1111111111" (.. e ones))
-      (u+ e (u-carry-all (.. "0" ones)))))
+  (or (filter-out "-% %1111111111" (.. i ones))
+      (i+ i (i-carry-all (.. "0" ones)))))
 
 
-;; Subtract 1 from a U-value (possibly include a "-" sign).
+;; Subtract 1 from a UI value.
 ;;
-(define (u-1 e)
+(define (i-1 e)
   &public
   (or (patsubst "%1" "%" (filter-out "-% %0" e))
       (filter-out "0% %1111111111" (.. e 1))
-      (u+ e "-01")))
+      (i+ e "-01")))
 
 
-(define `(u+1 u)
+(define `(i+1 u)
   &public
   (or (filter-out "-% %1111111111" (.. u 1))
-      (u+ u "01")))
+      (i+ u "01")))
 
 
-(define `(u*10 u)
+(define `(i*10 u)
   &public
   (.. u 0))
 
@@ -685,10 +685,10 @@
 
 ;; Multiply X and Y.  Inputs and outputs are signed U-encoded numbers.
 ;;
-(define (u* x y)
+(define (i* x y)
   &public
   (.. (filter "-" (.. (findstring "-" x) (findstring "-" y)))
-      (u-norm-uns (smash (uv-mul (filter "0%" (spread x))
+      (i-norm-uns (smash (uv-mul (filter "0%" (spread x))
                                  (filter "0%" (spread y)))))))
 
 
@@ -706,7 +706,7 @@
 (define `ROUND-CEIL   &public "C")  ;; up (+AWAY, -TRUNC)
 (define `ROUND-FLOOR  &public "F")  ;; down (+TRUNC, -AWAY)
 
-;; only u-div-uns/uf-div and their impl (uf-div-long, div-loop, div-round)
+;; only i-div-uns/uf-div and their impl (uf-div-long, div-loop, div-round)
 (define `ROUND-REMAINDER &public "R")
 
 
@@ -1169,35 +1169,35 @@
     (native-call (.. (native-name uf-div) (words b)) a b n mode))))
 
 
-;; Divide UA by UB, rounding down to the nearest integer.  If UB==0, nil is
+;; Divide A by B, rounding down to the nearest integer.  If B==0, nil is
 ;; returned.
 ;;
-;; UA, UB, and the result are (non-negative) U-strings.
+;; A and B are non-negative UI values.
 ;;
 ;; MODE = ROUND-TRUNC => quotient (truncated)
 ;;        ROUND-REMAINDER => remainder
 ;;
-(define (u-div-uns ua ub mode)
+(define (i-div-uns a b mode)
   &public
   (cond
    ((not (eq? mode ROUND-REMAINDER))
-    (print "u-div-uns: mode = " mode)
+    (print "i-div-uns: mode = " mode)
     nil)
 
    ;; extraneous leading zeros
-   ((findstring " 00" (._. "" ua ub))
-    (u-div-uns (patsubst "00%" "0%" ua) (patsubst "00%" "0%" ub) mode))
+   ((findstring " 00" (._. "" a b))
+    (i-div-uns (patsubst "00%" "0%" a) (patsubst "00%" "0%" b) mode))
 
-   ((and ua (findstring 1 ub))
-    (define `_a (spread ua))  ;; has initial extraneous space
-    (define `_b (spread ub))  ;; has initial extraneous space
+   ((and a (findstring 1 b))
+    (define `_a (spread a))  ;; has initial extraneous space
+    (define `_b (spread b))  ;; has initial extraneous space
     (define `uresult
       ;; num-digits = max(0, (len A) - (len B) + 1)
       (foreach (num-digits (words (nth-rest (words _b) _a)))
         (if (filter 0 num-digits)
             ;; B is longer than A
             (if (filter ROUND-REMAINDER mode)
-                ua
+                a
                 0)
             (uf-div (.. "0" _a) (native-strip _b) num-digits mode))))
-    (u-norm-uns (smash uresult)))))
+    (i-norm-uns (smash uresult)))))

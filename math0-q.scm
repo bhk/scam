@@ -47,18 +47,18 @@
 (expect nil (n>0? "-3"))
 (expect 3 (n>0? "3"))
 
-;; u<0?
+;; i<0?
 
-(expect nil (u<0? 0))
-(expect nil (u<0? -0))
-(expect 1 (u<0? -1))
-(expect nil (u<0? 1))
-(assert (u<0? -01))
+(expect nil (i<0? 0))
+(expect nil (i<0? -0))
+(expect 1 (i<0? -1))
+(expect nil (i<0? 1))
+(assert (i<0? -01))
 
-;; u0-
+;; i0-
 
-(expect -123 (u0- 123))
-(expect 123 (u0- -123))
+(expect -123 (i0- 123))
+(expect 123 (i0- -123))
 
 ;; uf-get-lz
 
@@ -74,15 +74,15 @@
 (expect (UV 123) (uf-trim-lz (UV 0123)))
 (expect (UV 123) (uf-trim-lz (UV 00123)))
 
-;; u-carry
+;; i-carry
 
 ;; overflow should produce a mal-formed result
-(expect (.. 1 (U "00")) (u-carry (U "9A")))
+(expect (.. 1 (U "00")) (i-carry (U "9A")))
 (for (n [nil 9 99 999 9999 99999 999999])
   (expect (U (.. "1" (subst 9 0 n) "0"))
-          (u-carry (U (.. "0" n "A")))))
-(expect (U 10007) (u-carry (U "0998R")))
-(expect (U 1207) (u-carry (U "0AIR")))
+          (i-carry (U (.. "0" n "A")))))
+(expect (U 10007) (i-carry (U "0998R")))
+(expect (U 1207) (i-carry (U "0AIR")))
 
 ;; uf-carry
 
@@ -101,35 +101,35 @@
 (expect (UV 10) (uf-add (UV 99) (UV 11)))
 (expect (UV 1000) (uf-add (UV 0990) (UV 001)))
 
-;; u-norm-uns
+;; i-norm-uns
 
-(expect (U 0)      (u-norm-uns (U 0)))
-(expect (U 0)      (u-norm-uns (U 00)))
-(expect (U 1)      (u-norm-uns (U 1)))
-(expect (U 10)     (u-norm-uns (U 10)))
-(expect (U 1)      (u-norm-uns (U 01)))
-(expect (U 100300) (u-norm-uns (U 00100300)))
+(expect (U 0)      (i-norm-uns (U 0)))
+(expect (U 0)      (i-norm-uns (U 00)))
+(expect (U 1)      (i-norm-uns (U 1)))
+(expect (U 10)     (i-norm-uns (U 10)))
+(expect (U 1)      (i-norm-uns (U 01)))
+(expect (U 100300) (i-norm-uns (U 00100300)))
 
 ;; uv-complement
 
 (expect (UV 8765432191) (uv-complement (UV 1234567809)))
 
-;; u+
+;; i+
 
-(expect (U -23) (u+ (U -20) (U -3)))
-(expect (U 10) (u+ (U -20) (U 30)))
-(expect (U 17) (u+ (U 20) (U -3)))
-(expect (U 0) (u+ (U -0) (U 0)))
-(expect (U 0) (u+ (U 0) (U -0)))
-(expect (U 0) (u+ (U -0) (U -0)))
-(expect (U 5) (u+ (U 2) (U 3)))
+(expect (U -23) (i+ (U -20) (U -3)))
+(expect (U 10) (i+ (U -20) (U 30)))
+(expect (U 17) (i+ (U 20) (U -3)))
+(expect (U 0) (i+ (U -0) (U 0)))
+(expect (U 0) (i+ (U 0) (U -0)))
+(expect (U 0) (i+ (U -0) (U -0)))
+(expect (U 5) (i+ (U 2) (U 3)))
 
-(expect (U 0) (u+ (U 2) (U -2)))
-(expect (U 0) (u+ (U -2) (U 2)))
+(expect (U 0) (i+ (U 2) (U -2)))
+(expect (U 0) (i+ (U -2) (U 2)))
 
-;; u-
+;; i-
 
-(expect (U 3) (u- (U 2) (U -1)))
+(expect (U 3) (i- (U 2) (U -1)))
 
 ;; uf-sub
 
@@ -146,7 +146,7 @@
   (expect "~" (cmp-reduce (.. ones 0 neg "~")))
   (expect "1" (cmp-reduce (.. 1 ones 0 neg))))
 
-;; u-cmp & u-cmp-unsigned
+;; i-cmp & i-cmp-unsigned
 
 (define (cmp-rubric ret)
   (cond
@@ -155,25 +155,25 @@
    ((not ret) "=")
    (else (.. "?: " ret))))
 
-(define (u-cmp-redux a b)
-  (cmp-rubric (u-cmp (U a) (U b))))
+(define (i-cmp-redux a b)
+  (cmp-rubric (i-cmp (U a) (U b))))
 
-;; non-negative cases (u-cmp-unsigned)
-(expect ">" (u-cmp-redux 10 2))
-(expect "<" (u-cmp-redux 2 10))
-(expect ">" (u-cmp-redux 0140 139))
-(expect "<" (u-cmp-redux 0139 140))
-(expect "=" (u-cmp-redux 00345 345))
-;; u-cmp coverage
-(expect "<" (u-cmp-redux -3 -2))
-(expect "<" (u-cmp-redux -3 2))
-(expect ">" (u-cmp-redux 2 -3))
-(expect "=" (u-cmp-redux -0 -0))
+;; non-negative cases (i-cmp-unsigned)
+(expect ">" (i-cmp-redux 10 2))
+(expect "<" (i-cmp-redux 2 10))
+(expect ">" (i-cmp-redux 0140 139))
+(expect "<" (i-cmp-redux 0139 140))
+(expect "=" (i-cmp-redux 00345 345))
+;; i-cmp coverage
+(expect "<" (i-cmp-redux -3 -2))
+(expect "<" (i-cmp-redux -3 2))
+(expect ">" (i-cmp-redux 2 -3))
+(expect "=" (i-cmp-redux -0 -0))
 
-;; u<
+;; i<
 
-(expect 1 (u< U1 U9))
-(expect nil (u< U1 U1))
+(expect 1 (i< U1 U9))
+(expect nil (i< U1 U1))
 
 ;; uf-cmp
 
@@ -202,38 +202,38 @@
 (expect (UV "+ 0 0") (uf-sign-sub (UV 89) (UV 89) nil))
 (expect (UV "- 0 0") (uf-sign-sub (UV 89) (UV 89) "-"))
 
-;; u-1
+;; i-1
 
-(expect (U 0) (u-1 (U 1)))
-(expect (U 9) (u-1 (U 10)))
-(expect (U -1) (u-1 (U 0)))
-(expect (U -2) (u-1 (U -1)))
-(expect (U -100) (u-1 (U -99)))
+(expect (U 0) (i-1 (U 1)))
+(expect (U 9) (i-1 (U 10)))
+(expect (U -1) (i-1 (U 0)))
+(expect (U -2) (i-1 (U -1)))
+(expect (U -100) (i-1 (U -99)))
 
-;; u+1
+;; i+1
 
-(expect (U 10) (u+1 U9))
-(expect U1 (u+1 0))
-(expect 0 (u+1 -1))
-(expect (U -8) (u+1 (U -9)))
-(expect (U -9) (u+1 -10))
+(expect (U 10) (i+1 U9))
+(expect U1 (i+1 0))
+(expect 0 (i+1 -1))
+(expect (U -8) (i+1 (U -9)))
+(expect (U -9) (i+1 -10))
 
-;; u-carry-all
+;; i-carry-all
 
 (define T30 "111111111111111111111111111111")
-(expect (U -120) (u-carry-all (.. "-0" (subst 1 1111 T30))))
+(expect (U -120) (i-carry-all (.. "-0" (subst 1 1111 T30))))
 
-;; u-add-ones
+;; i-add-ones
 
-(expect (U 1) (u-add-ones 0 "1"))
-(expect (U 9) (u-add-ones 0 T9))
-(expect (U 10) (u-add-ones 0 (.. T9 1)))
-(expect (U 2) (u-add-ones "01" "1"))
-(expect (U 10) (u-add-ones U9 "1"))
-(expect 0 (u-add-ones "-01" "1"))
-(expect (U -8) (u-add-ones (U -9) "1"))
-(expect (U 28) (u-add-ones (U -2) T30))
-(expect (U 38) (u-add-ones (U 8) T30))
+(expect (U 1) (i-add-ones 0 "1"))
+(expect (U 9) (i-add-ones 0 T9))
+(expect (U 10) (i-add-ones 0 (.. T9 1)))
+(expect (U 2) (i-add-ones "01" "1"))
+(expect (U 10) (i-add-ones U9 "1"))
+(expect 0 (i-add-ones "-01" "1"))
+(expect (U -8) (i-add-ones (U -9) "1"))
+(expect (U 28) (i-add-ones (U -2) T30))
+(expect (U 38) (i-add-ones (U 8) T30))
 
 
 ;;----------------------------------------------------------------
@@ -315,13 +315,13 @@
     (uv-mul-check (uf-of-len len-a) (.. (uf-of-len len-b)
                                         " 0 0 0 0 0 0"))))
 
-;; u*
+;; i*
 
 ;; test sign handling & normalization
-(expect U6 (u* U2 U3))
-(expect U6 (u* (U -2) (U -3)))
-(expect (U -6) (u* U2 (U -3)))
-(expect (U 16) (u* U4 U4))
+(expect U6 (i* U2 U3))
+(expect U6 (i* (U -2) (U -3)))
+(expect (U -6) (i* U2 (U -3)))
+(expect (U 16) (i* U4 U4))
 
 
 ;;------------------------------------------------------------------------

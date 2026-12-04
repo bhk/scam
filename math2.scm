@@ -19,14 +19,14 @@
 
 
 (define `(fp-is-int? x)
-  (and (u>0? (fp.xpo x))
-       (u>= (fp.xpo x) (d2u (words (uf-trim-tz (fp.uf x)))))))
+  (and (i>0? (fp.xpo x))
+       (i>= (fp.xpo x) (d2u (words (uf-trim-tz (fp.uf x)))))))
 
 
-;; add one or two 1's to the magnitude of a U-encoded integer
-(define `(ui-bump u ones)
+;; add one or two 1's to the magnitude of a UI integer
+(define `(i-bump u ones)
   (or (filter-out (.. "%" T10) (.. u ones))
-      (u-carry-all (.. u ones))))
+      (i-carry-all (.. u ones))))
 
 
 ;; Remove the initial (words B) words from A
@@ -40,7 +40,7 @@
 
 
 (define `(place-zeros pod)
-  (u-zeros (u0- pod)))
+  (i-zeros (i0- pod)))
 
 
 ;; Conver POD to count of digits after the decimal place, assuming
@@ -151,7 +151,7 @@
 ;; COUNT = list of words, one per digit of precision required
 ;;
 (define (uf-atan-loop x alz anz is-sub b count)
-  (define `b+2 (ui-bump b 11))
+  (define `b+2 (i-bump b 11))
   (define `x/b (uf-divu x b (words (>>1 count))))
 
   (define `x*anz
@@ -250,7 +250,7 @@
 
 (define (f-pi pod)
   &public
-  (fp.ctor U1 "+" (const-pi (u-zeros (pod.usize pod 01)))))
+  (fp.ctor U1 "+" (const-pi (i-zeros (pod.usize pod 01)))))
 
 
 ;; Compute atan(UFM)
@@ -325,13 +325,13 @@
              theta)))))))
 
 
-;; Called from `op1`
+;; o1 operator
 (define (f-atan x pod)
   (f-atan2 x FP1 pod))
 
 
-;; Called from `op`
-(define (u-atan2 y x pod)
+;; o2 operator
+(define (i-atan2 y x pod)
   (fp2u (f-atan2 (ui2fp y) (ui2fp x) pod)))
 
 
@@ -349,19 +349,19 @@
   ;; PIP is the rounding place for π that we expect to give enough precision
   ;; for the remainder, assuming up to EXTRA leading zeros in R.
   (define `pip
-    (u-
+    (i-
      ;; right of decimal in pi*n
-     (u+ (or (pod.place pod) (u0- (d2u pod)))
+     (i+ (or (pod.place pod) (i0- (d2u pod)))
          extra)
      ;; left of decimal in pi*n
      (fp.xpo x)))
 
   (foreach (pip pip)
-    (let ((r (f-sub-m x (f* n (f-pi (u-1 pip)))))
+    (let ((r (f-sub-m x (f* n (f-pi (i-1 pip)))))
           (x x) (n n) (pod pod) (extra extra) (pip pip))
       (if (and (pod.digits pod)
                (or (fp=0? r)
-                   (u< (fp.xpo r) extra)))
+                   (i< (fp.xpo r) extra)))
           (f-sub-pi x n pod pip)
           r))))
 
@@ -372,10 +372,10 @@
 (define (uf-circ-loop k x m count)
   (define `x*m/k/k+1
     (foreach (n (words (._. "0" count)))
-      (uf-divu (uf-divu (uv-mul x m) k n) (ui-bump k 1) n)))
+      (uf-divu (uf-divu (uv-mul x m) k n) (i-bump k 1) n)))
 
   (if (findstring 1 (word 1 x))
-      (uf-sub x (uf-circ-loop (ui-bump k 11) x*m/k/k+1 m count))
+      (uf-sub x (uf-circ-loop (i-bump k 11) x*m/k/k+1 m count))
       (if count
           (>>1 (uf-circ-loop k (rest x) (wordlist 1 (words count) m)
                              (rest count)))
@@ -406,14 +406,14 @@
   (define `loop-digits
     (foreach (place (or (pod.place pod)
                         (if is-sin
-                            (u- (fp.xpo x) (d2u pod))
-                            (u0- (d2u pod)))))
-      (u- (count-u-digits place) place)))
+                            (i- (fp.xpo x) (d2u pod))
+                            (i0- (d2u pod)))))
+      (i- (count-u-digits place) place)))
 
   ;; second term is smaller than rounding position!
   (define `infinitesimal
-    (u< (fp.xpo x) (or (pod.place pod)
-                       (u0- (d2u pod)))))
+    (i< (fp.xpo x) (or (pod.place pod)
+                       (i0- (d2u pod)))))
 
   (cond
    ((not (and x pod))
@@ -432,7 +432,7 @@
           (let ((x (trim-mod1 x))
                 (x² (trim-mod1 (f* x x)))
                 (sign (fp.sign x))
-                (zeros (u-zeros loop-digits))
+                (zeros (i-zeros loop-digits))
                 (is-sin is-sin))
             (if is-sin
                 (fp.new 0 sign (uf-circ-loop U2 x x² zeros))
@@ -443,7 +443,7 @@
 
    (else
     ;; Find nearest multiple of pi/2
-    (define `pip (u- -U2 (fp.xpo x)))
+    (define `pip (i- -U2 (fp.xpo x)))
     (foreach (_n (f2w (f/ (f* x FP2) (f-pi pip) 0 ROUND-NEAR)))
       (define `n (w2f _n))
       ;; TODO: use fp2u
@@ -451,7 +451,7 @@
         (define `sp-pod (or (pod.place pod)
                             (if (filter (if is-sin "0 2" "1 3") m)
                                 pod                  ;; need digits
-                                (u0- (d2u pod)))))    ;; use place
+                                (i0- (d2u pod)))))    ;; use place
         (foreach (_xr (f2w (f-sub-pi x (f* n FP0.5) sp-pod -U2)))
           (define `xr (w2f _xr))
           ;; 0: xr ≅ x:       sin/cos x = sin/cos(x)       = sin/cos(xr)
@@ -690,7 +690,7 @@
 ;; Result = U-value.
 ;;
 (define `(log-size fx)
-  (u-carry-all (log-size-x (fp.xpo fx) (fp.uf fx))))
+  (i-carry-all (log-size-x (fp.xpo fx) (fp.uf fx))))
 
 
 ;; COUNT = the number of digits to the right of the decimal point
@@ -716,7 +716,7 @@
           (.. "01 - " log-frac*0.1))
       ;; 0.1 <= X <= 0.102
       (f+ (f* (.. "01 + " log-10*0.1)
-              (ui2fp (u-sub-m exp U1)))
+              (ui2fp (Mi- exp U1)))
           (.. "0 + " (uf-log-pos (rest uf) (>>1 count))))))
 
 
@@ -764,7 +764,7 @@
     (if (pod.place pod)
         ;; POD = place: U value (negative => left of decimal)
         (adjust-digit-count
-         (adjust-digit-count (._. "0 0" (place-zeros pod)) (u0- a-place))
+         (adjust-digit-count (._. "0 0" (place-zeros pod)) (i0- a-place))
          b-place)
         ;; POD = decimal number of digits
         (._. "0 " (nzeros pod))))
@@ -788,8 +788,8 @@
        result))
 
 
-;; Called from `op`
-(define (u-log x b pod)
+;; o2 operator
+(define (i-log x b pod)
   (fp2u (f-log (ui2fp x) (ui2fp b) pod)))
 
 
@@ -805,7 +805,7 @@
 ;;
 (define (uf-exp-loop t x k+1 count)
   (define `(>>2 u) (._. "0 0" u))
-  (define `k+2 (ui-bump k+1 1))
+  (define `k+2 (i-bump k+1 1))
 
   ;; The remaining terms...
   (define `remainder
@@ -880,9 +880,9 @@
   &public
   (define `out
     ;; count = number of sig digits needed for result
-    (define `count (nzeros (pod.size pod (u+ (fp.xpo x) U1))))
+    (define `count (nzeros (pod.size pod (i+ (fp.xpo x) U1))))
     ;; kln10 = digits needed for ln(10)
-    (define `ln10-ct (._. count "0 0" (u-zeros (fp.xpo x))))
+    (define `ln10-ct (._. count "0 0" (i-zeros (fp.xpo x))))
 
     (if count
         ;; Compute i = x // log(10))
@@ -892,7 +892,7 @@
                 (x x) (count count) (ln10 ln10))
             ;; I = floor(X/log(10))
             (define `exp
-              (u-add-ones (fp.trunc-ui i) 11))
+              (i-add-ones (fp.trunc-ui i) 11))
             (define `r0
               (fp.mod10-uf (f-sub-m x (f* i ln10))))
             (define `lnM
@@ -938,7 +938,7 @@
 
   ;; exponent of result + one or two digits for more accuracy
   (define `xpo
-    (u+ (fp.trunc-ui (f* fy (ui2fp (fp.xpo fx))))
+    (i+ (fp.trunc-ui (f* fy (ui2fp (fp.xpo fx))))
         (if (filter "-" (fp.sign fy))
             U2
             U1)))
@@ -954,7 +954,7 @@
 
     ;; precision needed for (f-ln FX)
     (define `ln-pod
-      (u2d (u+1 (u+ udigits (u+ (log-size fx) (fp.xpo fy))))))
+      (u2d (i+1 (i+ udigits (i+ (log-size fx) (fp.xpo fy))))))
 
     (define `result-digits
       (f* fy (d2fp (words (fp.uf fx)))))
@@ -965,7 +965,7 @@
     (define `can-raise?
       (and (filter "+" (fp.sign fy))
            (fp-is-int? fy)
-           (f< result-digits (ui2fp (u*10 udigits)))))
+           (f< result-digits (ui2fp (i*10 udigits)))))
 
     (and
      fx fy pod
@@ -974,7 +974,7 @@
        (cond ((non-zero? fx) FP1)
              ((non-zero? fy) FP0)))
 
-      ((u<=0? udigits)
+      ((i<=0? udigits)
        FP0)
 
       (can-raise?
@@ -989,13 +989,13 @@
        (f-exp (f* (f-ln fx ln-pod) fy) pod))))))
 
 
-;; Called frop `op`
-(define (u^ x y pod)
+;; o2 operator
+(define (i^ x y pod)
   (fp2u
    (if (and (filter "0% -0" y)
             (filter "0 -0%" pod))
        ;; When Y>=0 and rounding place is at or right of decimal (POD is
-       ;; U>=0), result will be exact, so use f-u-raise, which is faster.
+       ;; >=0), result will be exact, so use f-u-raise, which is faster.
        (if (filter "0 -0" y)
            FP0
            (f-round (f-u-raise (ui2fp x) y) pod ROUND-NEAR))

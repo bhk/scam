@@ -20,15 +20,11 @@ There are a few variations on the unary formats:
   digits appear in plain integers.  Math operations therefore convert to
   unary even before parsing and validation.
 
-  Artihmetic operations on U values assume they contain no non-digit
-  characters except a leading `-` in the case of negative values.  The
+* "UI" values consist of nothing by digits and an optional leading "-". The
   rightmost digit is in the 1's position.
 
-  For example `u-mul` and `u-add` accept two U-encoded integers and return a
-  U-encoded integer.
-
-  Invalid U values are represented by `NaN`, which survives the `u2d`
-  conversion back to decimal unchanged.
+  Operators on UI values are use an `i` prefix.  For example `i*` and `i+`
+  accept two UI values and return a UI value.
 
 * "UF" and "UV" encoding: These are both vector forms, with a space
   character between each unary digit, and unsigned.  They differ in how the

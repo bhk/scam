@@ -71,7 +71,7 @@
 (expect (FP "1e+-1") nil)
 (expect (FP "1ee1") nil)
 (expect (FP "1e+e3") nil)
-;; cond: (u-begins? "-0")
+;; cond: (begins? "-0")
 (expect (FP "-1") "01 - 01")
 (expect (FP "--1") nil)
 ;; cond: (findstring "." u)
@@ -126,10 +126,10 @@
 
 ;; u-zeros
 
-(expect " 0 0 0" (u-zeros "0111"))
-(expect " 0" (u-zeros "0001"))
-(expect nil (u-zeros "-0001"))
-(expect " 0 0 0 0 0 0 0 0 0 0" (u-zeros "010"))
+(expect " 0 0 0" (i-zeros "0111"))
+(expect " 0" (i-zeros "0001"))
+(expect nil (i-zeros "-0001"))
+(expect " 0 0 0 0 0 0 0 0 0 0" (i-zeros "010"))
 
 ;;--------------------------------
 ;; PREC and POD
@@ -281,9 +281,9 @@
 (expect 1000 (d*~ 32 32 1))   ;; MSD non-zero
 (expect 10000 (d*~ 99 99 1))  ;; MSD rounds to next place
 
-;; u*~
+;; -*~
 
-(expect (U 73930)  (u*~ (U 333) (U 222) (pod.from-prec "+1")))
+(expect (U 73930)  (i*~ (U 333) (U 222) (pod.from-prec "+1")))
 
 
 ;; f/

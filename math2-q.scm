@@ -140,7 +140,7 @@
 (expect 0 (uf-atanh "0" (nzeros 10)))
 (uf±1 01 (uf-atanh (UV 0008) "0 0 0"))
 
-;; f-atan, f-atan2, u-atan2
+;; f-atan, f-atan2, i-atan2
 
 (define `(d-atan2 x y p)
   (fp2d (f-atan2 (FP x) (FP y) (pod.from-prec p))))
@@ -157,8 +157,8 @@
 
 (expect 0.4636476 (fp2d (f-atan (FP 0.5) 7)))
 
-(expect 0.1 (u2d (u-atan2 (U 1) (U 10) 2)))
-(expect 3.04 (u2d (u-atan2 (U 1) (U -10) 3)))
+(expect 0.1 (u2d (i-atan2 (U 1) (U 10) 2)))
+(expect 3.04 (u2d (i-atan2 (U 1) (U -10) 3)))
 
 ;; f-sub-pi
 
@@ -402,7 +402,7 @@
 (expect -2048 (fp2d (f-u-raise (FP -2) (U 11))))
 
 ;;--------------------------------
-;; f^, u^
+;; f^, i^
 ;;--------------------------------
 
 (define `(d^ x y p)
@@ -436,17 +436,17 @@
 (expect 2.6561398888e+95 (d^ 9 100 11))
 
 ;; f-u-pwr cases: Y = 0, positive  &  POD = +/-0 or negative place
-(define `(du^ x y p)
-  (u2d (u^ (U x) (U y) (pod.from-prec p))))
+(define `(di^ x y p)
+  (u2d (i^ (U x) (U y) (pod.from-prec p))))
 
 (let-global ((f^ (lambda () (FP 1)))
              (f-u-raise (lambda () (FP 2))))
-  (expect 0 (du^ 99 0 -0))
-  (expect 2 (du^ 2 3 -0))
-  (expect 2 (du^ 99 9 -2))
-  (expect 1 (du^ 2 3 "+1"))
-  (expect 1 (du^ 99 -1 -0)))
+  (expect 0 (di^ 99 0 -0))
+  (expect 2 (di^ 2 3 -0))
+  (expect 2 (di^ 99 9 -2))
+  (expect 1 (di^ 2 3 "+1"))
+  (expect 1 (di^ 99 -1 -0)))
 
-(expect 8 (du^ 2 3 -0))
-(expect 0.25 (du^ 4 -1 -2))
-(expect 20 (du^ 4 2 "+1"))
+(expect 8 (di^ 2 3 -0))
+(expect 0.25 (di^ 4 -1 -2))
+(expect 20 (di^ 4 2 "+1"))

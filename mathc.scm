@@ -15,10 +15,10 @@
 (define `FP1/4 "0 + 011 011111")
 
 (define `(f=0? f) (filter "%0" (fp.msd f)))
-(define (d+ x y) (u2d (u+ (d2u x) (d2u y))))
+(define (d+ x y) (u2d (i+ (d2u x) (d2u y))))
 (define `(f/N x y pod) (f/ x y pod ROUND-NEAR))
-(define (u-max x y)  (if (u< x y) y x))
-(define `(di+ x y) (u2d (u+ (d2u x) (d2u y))))
+(define (i-max x y)  (if (i< x y) y x))
+(define `(di+ x y) (u2d (i+ (d2u x) (d2u y))))
 (define `(fp=0? x) (not (fp!=0? x)))
 (define `(f+~ x y pod) (f+ x y))
 (define `(f> x y) (f< y x))
@@ -27,7 +27,7 @@
 
 (define (pod+ pod n)
   (if (pod.place pod)
-      (u- pod (d2u n))
+      (i- pod (d2u n))
       (d+ pod n)))
 
 ;;----------------------------------------------------------------
@@ -78,7 +78,7 @@
 ;; Parse and validate text form of a C value.  X is U-encoded text, in which
 ;; digits have been converted to unary but other non-digit text may appear.
 ;;
-;; Returns a C value, or NIL when the input is not a valid number.
+;; Return a C value, or NIL when the input is not a valid number.
 ;;
 (define (u2c x)
   &public
@@ -101,8 +101,7 @@
                (u2fp (prep-i (if one? w (rm-u-prefix w x))))))))
 
 
-;; Convert "C" format to U-encoded decimal (unary-encoded, not a valid U
-;; integer).  Returns nil if C is nil.
+;; Convert "C" format to U-encoded string. Return nil if C is nil.
 ;;
 (define (c2u x)
   &public
@@ -131,7 +130,7 @@
           (f=0? a))
       (c.new (f-round a pod mode) (f-round b pod mode))
       (cx-round a b
-                (u- (if (u< (fp.xpo a) (fp.xpo b)) (fp.xpo b) (fp.xpo a))
+                (i- (if (i< (fp.xpo a) (fp.xpo b)) (fp.xpo b) (fp.xpo a))
                     (d2u pod))
                 mode)))
 
@@ -318,7 +317,7 @@
 
    ((pod.place pod)
     ;; log(in) : Dᵢ = -Nₒ + 2
-    (foreach (podi (u2d (u-max U1 (u- U3 (pod.place pod)))))
+    (foreach (podi (u2d (i-max U1 (i- U3 (pod.place pod)))))
       (f-ln (f/N (f+~ x y podi) y podi) pod)))
 
    ((f< (f-abs x) (f-abs y))
