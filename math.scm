@@ -526,7 +526,7 @@
 ;;
 (define (atan m ?p)
   &public
-  (atan2 m 1 p))
+  (op1 "-atan" m p))
 
 
 ;; Return the fraction and exponent portions of X.

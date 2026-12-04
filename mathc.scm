@@ -10,28 +10,47 @@
 ;; Parse complex number to "C" format
 
 (define `FP2 "01 + 011")
-(define `FP0.5 "0 + 011111")
+(define `FP4 "01 + 01111")
+(define `FP1/2 "0 + 011111")
+(define `FP1/4 "0 + 011 011111")
 
 (define `(f=0? f) (filter "%0" (fp.msd f)))
-
 (define (d+ x y) (u2d (u+ (d2u x) (d2u y))))
+(define `(f/N x y pod) (f/ x y pod ROUND-NEAR))
+(define (u-max x y)  (if (u< x y) y x))
+(define `(di+ x y) (u2d (u+ (d2u x) (d2u y))))
+(define `(fp=0? x) (not (fp!=0? x)))
+(define `(f+~ x y pod) (f+ x y))
+(define `(f> x y) (f< y x))
+(define `(f-both-zero? a b) (not (or (fp!=0? a) (fp!=0? b))))
+
 
 (define (pod+ pod n)
   (if (pod.place pod)
       (u- pod (d2u n))
       (d+ pod n)))
 
-;; A, B = FP-encoded numbers
-;; C = [IXPO ISIGN IU RXPO RSIGN ...RUF]
+;;----------------------------------------------------------------
+;; "C" encoding
+;;----------------------------------------------------------------
+;;
+;; C = [B.xpo B.sign B.u A.xpo A.sign ...A.uf]
+;;
+
+
+;; Construct a new C number representing A+Bi.  A, B are FP-encoded numbers.
+;;
 (define (c.ctor a b)
   ;; Crafted version of the following; evaluates each arg once.
   ;;   (._. (fp.xpo b) (fp.sign b) (smash (fp.uf b)) a))
   (._. (subst "-" "- " "+" "+ " " 0" 0 b) a))
 
+
 (define `(c.ctor-real a) (.. "0 + 0 " a))
+(define (c.new a b) (and a b (c.ctor a b)))
+(define (c.new-real a) (if a (c.ctor-real a)))
 (define `(c.a c) &public (nth-rest 4 c))
 (define `(c.b c) &public (.. (wordlist 1 2 c) (spread (word 3 c))))
-
 (define `(c.a-xpo c) &public (word 4 c))
 (define `(c.a-sign c) &public (word 5 c))
 (define `(c.a-uf c) &public (nth-rest 6 c))
@@ -43,9 +62,11 @@
 (define `(c.has-real? c)
   &public
   (findstring 1 (word 1 (c.a-uf c))))
+
 (define `(c.has-imag? c)
   &public
   (findstring 1 (c.b-u c)))
+
 (define `(c.non-zero? c)
   (or (c.has-real? c) (c.has-imag? c)))
 
@@ -71,14 +92,13 @@
 
   ;; split at "+/-" between REAL & IMAGINARY
   (if (not (findstring "i" x))
-      (let ((a (u2fp x)))
-        (if a (c.ctor-real a)))
+      (c.new-real (u2fp x))
       ;; split at "+" or "-" that isn't part of E+/-
       (foreach (w (word 1 (subst "+" " +" "-" " -" "E " "E" "e " "e" x)))
         ;; one word => imaginary component
         (define `one? (findstring x w))
-        (c.ctor (if one? "0 + 0" (u2fp w))
-                (u2fp (prep-i (if one? w (rm-u-prefix w x))))))))
+        (c.new (if one? "0 + 0" (u2fp w))
+               (u2fp (prep-i (if one? w (rm-u-prefix w x))))))))
 
 
 ;; Convert "C" format to U-encoded decimal (unary-encoded, not a valid U
@@ -109,7 +129,7 @@
   (if (or (pod.place pod)
           (f=0? b)
           (f=0? a))
-      (c.ctor (f-round a pod mode) (f-round b pod mode))
+      (c.new (f-round a pod mode) (f-round b pod mode))
       (cx-round a b
                 (u- (if (u< (fp.xpo a) (fp.xpo b)) (fp.xpo b) (fp.xpo a))
                     (d2u pod))
@@ -123,22 +143,22 @@
 
 
 (define (cx+ xa xb ya yb)
-  (c.ctor (f+ xa ya) (f+ xb yb)))
+  (c.new (f+ xa ya) (f+ xb yb)))
 
 (define (c+ x y)
   (cx+ (c.a x) (c.b x) (c.a y) (c.b y)))
 
 
 (define (cx- xa xb ya yb)
-  (c.ctor (f- xa ya) (f- xb yb)))
+  (c.new (f- xa ya) (f- xb yb)))
 
 (define (c- x y)
   (cx- (c.a x) (c.b x) (c.a y) (c.b y)))
 
 
 (define (cx* xa xb ya yb)
-  (c.ctor (f- (f* xa ya) (f* xb yb))
-          (f+ (f* xa yb) (f* xb ya))))
+  (c.new (f- (f* xa ya) (f* xb yb))
+         (f+ (f* xa yb) (f* xb ya))))
 
 (define (c* x y)
   (cx* (c.a x) (c.b x) (c.a y) (c.b y)))
@@ -152,7 +172,7 @@
 
 
 (define (cx/ xa xb ya yb pod mode)
-  ;; X/Y = X*Y̅ / (Y*Y̅) = X*Y̅ / |Y|²
+  ;; X/Y = X·Y̅ / (Y·Y̅) = X·Y̅ / |Y|²
   (foreach (p++ (pod+1 (pod+1 pod)))
     (let ((d (f+ (f-sq ya) (f-sq yb)))
           (a (f+ (f*~ xa ya p++) (f*~ xb yb p++)))
@@ -178,14 +198,14 @@
       (cx- xa xb (c.a m) (c.b m)))))
 
 
-;; Compute ln(X).
+;; Compute ln(X) where X = A + B·i
 ;;
-(define (cx-ln xa xb pod)
+(define (cx-ln a b pod)
   (define `pod++ (pod+1 pod))
   ;; ln( r*eᶿⁱ ) = ln(r) + θi = ln(r²)/2 + θi
-  (define `r² (f+ (f* xa xa) (f* xb xb)))
-  (define `lnr (f/ (f-ln r² pod++) FP2 pod ROUND-NEAR))
-  (define `θ (f-atan2 xb xa pod))
+  (define `r² (f+ (f* a a) (f* b b)))
+  (define `lnr (f/N (f-ln r² pod++) FP2 pod))
+  (define `θ (f-atan2 b a pod))
   (cx-round lnr θ pod ROUND-NEAR))
 
 (define (c-ln x pod)
@@ -196,12 +216,14 @@
   (cx-ln fx FP0 pod))
 
 
-(define (cx-exp xa xb pod)
+;; Compute eˣ where X = A + B·i
+;;
+(define (cx-exp a b pod)
   ;; e^(a+bi) = e^a * e^(bi) = e^a * ( cos b + i sin b )
   (define `pod++ (pod+1 pod))
-  (let ((ea (f-exp xa pod++))
-        (cb (f-cos xb pod++))
-        (sb (f-sin xb pod++)))
+  (let ((ea (f-exp a pod++))
+        (cb (f-cos b pod++))
+        (sb (f-sin b pod++)))
     (cx*~ ea FP0 cb sb pod)))
 
 
@@ -240,13 +262,13 @@
   (cx^ fx FP0 fy FP0 pod))
 
 
-;; Compute sin(X)
+;; Compute sin(X) where X = A + B·i
 ;;
-(define (cx-sin xa xb pod)
+(define (cx-sin a b pod)
   (foreach (pod++ (pod+1 pod))
     ;; sin z = (e^iz - e^-iz)/2i
-    (c/ (c- (cx-exp (f-negate xb) xa pod++)
-            (cx-exp xb (f-negate xa) pod++))
+    (c/ (c- (cx-exp (f-negate b) a pod++)
+            (cx-exp b (f-negate a) pod++))
         (c.ctor FP0 FP2)
         pod
         ROUND-NEAR)))
@@ -256,14 +278,14 @@
   (cx-sin (c.a x) (c.b x) pod))
 
 
-;; Compute cos(X)
+;; Compute cos(X) where X = A + B·i
 ;;
-(define (cx-cos xa xb pod)
+(define (cx-cos a b pod)
   (foreach (pod++ (pod+1 (pod+1 pod)))
     ;; sin z = (e^iz - e^-iz)/2i
     ;; cos z = (e^iz + e^-iz)/2
-    (c/ (c+ (cx-exp (f-negate xb) xa pod++)
-            (cx-exp xb (f-negate xa) pod++))
+    (c/ (c+ (cx-exp (f-negate b) a pod++)
+            (cx-exp b (f-negate a) pod++))
         C2
         pod
         ROUND-NEAR)))
@@ -278,4 +300,66 @@
   &public
   (f^ (f+ (f-sq (c.a x))
           (f-sq (c.b x)))
-      FP0.5 pod))
+      FP1/2 pod))
+
+
+;; Calculate log(1 + Z) where Z = X/Y.
+;; Z must be a real number >= -1
+;;
+;; log(z+1) = z - z²/2 + z³/4 - ...
+;; log(z+1) = z, with error < z²/2.
+;;     For error < 0.5U:  |(z²/2)/z| < 10^-N
+;;                               |z| < 2e-N
+;;                         (exp10 z) < -N
+;;
+(define (f-ln2 x y pod)
+  (cond
+   ((fp=0? x) FP0)
+
+   ((pod.place pod)
+    ;; log(in) : Dᵢ = -Nₒ + 2
+    (foreach (podi (u2d (u-max U1 (u- U3 (pod.place pod)))))
+      (f-ln (f/N (f+~ x y podi) y podi) pod)))
+
+   ((f< (f-abs x) (f-abs y))
+    ;; |a/b| < 1
+    (if (f> (f- (fp.xpo y) (fp.xpo x)) pod)
+        ;; very tiny |a/b| < 10^-N   =>  log(1+x) ~= x
+        (f/N x y pod)
+        ;; `+` will expand number of digits, to xt most ~ 2·POD
+        (f-ln (f+ FP1 (f/N x y (1+ pod))) pod)))
+
+  (else
+   ;; x/b >= 1
+   (f-ln (f/N (f+~ x y (di+ pod 3)) y (di+ pod 2)) pod))))
+
+
+;; Compute atan(X) where X = A + Bi
+;;
+;; atan(a + bi) -> ra + rb·i where:
+;;
+;;   ra = 1/2 · atan2(2a, 1 - a² - b²)
+;;   rb = 1/4 · ln( (a² + (b+1)²) / (a² + (b-1)²) )
+;;      = 1/4 · ln( 1 + 4b / (a² + (b-1)² )
+;;
+(define (cx-atan a b pod)
+  (define `a² (f-sq a))
+  (define `b² (f-sq b))
+  (define `pod++ (pod+1 pod))
+  (foreach (pod++ (pod+1 pod))
+    (cx-round-near
+     (f* (f-atan2 (f* a FP2) (f- (f- FP1 a²) b²) pod++) FP1/2)
+     (f* (f-ln2 (f* b FP4) (f+~ a² (f-sq (f- b FP1)) pod++) pod) FP1/4)
+     pod)))
+
+
+(define (c-atan x pod)
+  (cx-atan (c.a x) (c.b x) pod))
+
+
+(define (cx-atan2 ya yb xa xb pod)
+  ;; TODO: analyze intermediate precision requirements
+  (foreach (pod++ (pod+1 pod))
+    (if (f-both-zero? xa xb)
+        (f/N (f-pi pod++) FP4 pod)
+        (c-atan (cx/ ya yb xa xb pod++ ROUND-NEAR) pod))))

@@ -212,6 +212,30 @@
 (expect 1.5431 (_cos 1i 5))
 (expect -1.5431 (_cos 3.14159+i 5))
 
+;; f-ln2
+
+(define (_ln2 x y ?p)
+  (fp2d (f-ln2 (d2fp x) (d2fp y) (pod.from-prec p))))
+
+(expect 0 (_ln2 0 1234 5))
+(expect 1.235e-10 (_ln2 1.23456e-10 1 4))
+(expect -1e-10 (_ln2 -1e-10 1 5))
+(expect -9.21 (_ln2 -9999 10000 4))
+(expect -0.106472244510517 (_ln2 -101 1000 15))
+(expect 0.0962188577405429 (_ln2 101 1000 15))
+(expect 2.302585 (_ln2 9 1 -6))
+
+;; c-atan
+
+(define (_atan x ?p) (_op1 "-atan" x p))
+
+(expect 0 (_atan 0))
+(expect 0.7854 (_atan 1 4))
+(expect 1.047 (_atan 1.732050807568878 4))
+(expect nil (_atan 1i))
+(expect 1.570796+0.549306i (_atan 2i -6))
+(expect 0.549306i (_atan 0.5i -6))
+
 ;; TODO: Explosions
 
 ;; (expect 23000 (_ln 1e9999+1e-9999i 3))

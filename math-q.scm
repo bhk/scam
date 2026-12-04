@@ -92,15 +92,13 @@
       (.. a b))))
 
 (define `computed
-  (filter-out
-   "cx-atan2" ;; unsupported
-   (._.
-    ;; used by vecop
-    "c+" "c*"
-    ;; used by op1
-    "fc-ln" (vec* "f c" "-round -ln -exp -sin")  ;; TODO: -sin -cos
-    ;; used by op
-    "fc^" (vec* "u f cx" "+ - * ^ *~ / -cmp -mod -log -atan2"))))
+  (._.
+   ;; used by vecop
+   "c+" "c*"
+   ;; used by op1
+   "fc-ln" (vec* "f c" "-round -ln -exp -sin -cos -atan")
+   ;; used by op
+   "fc^" (vec* "u f cx" "+ - * ^ *~ / -cmp -mod -log -atan2")))
 
 (foreach (suffix computed)
   (define `fname (subst "op" suffix (native-name op)))

@@ -325,9 +325,15 @@
              theta)))))))
 
 
+;; Called from `op1`
+(define (f-atan x pod)
+  (f-atan2 x FP1 pod))
+
+
 ;; Called from `op`
 (define (u-atan2 y x pod)
   (fp2u (f-atan2 (ui2fp y) (ui2fp x) pod)))
+
 
 
 ;; Compute X - N·π

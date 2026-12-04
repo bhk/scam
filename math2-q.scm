@@ -140,7 +140,7 @@
 (expect 0 (uf-atanh "0" (nzeros 10)))
 (uf±1 01 (uf-atanh (UV 0008) "0 0 0"))
 
-;; f-atan2, u-atan2
+;; f-atan, f-atan2, u-atan2
 
 (define `(d-atan2 x y p)
   (fp2d (f-atan2 (FP x) (FP y) (pod.from-prec p))))
@@ -151,6 +151,11 @@
 (expect 1.47 (d-atan2 1 0.1 3))   ;; flip: /
 (expect 1.67 (d-atan2 1 -0.1 3))  ;; flip: | /
 (expect 0.786 (d-atan2 1 1 3))     ;; FM > 0.42
+
+(expect nil (f-atan2 FP1 nil 3))
+(expect nil (f-atan2 nil FP1 3))
+
+(expect 0.4636476 (fp2d (f-atan (FP 0.5) 7)))
 
 (expect 0.1 (u2d (u-atan2 (U 1) (U 10) 2)))
 (expect 3.04 (u2d (u-atan2 (U 1) (U -10) 3)))
