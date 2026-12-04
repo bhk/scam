@@ -282,7 +282,7 @@
 ;; round
 
 (expect 120 (round 123 2))
-(expect 123 (round 123.456))
+(expect 123 (round 123.456 0))
 (expect 123.46 (round 123.456 -2))
 (expect 123.45 (round 123.456 -2 "-"))
 (expect 123.45 (round 123.456 -2 "|"))

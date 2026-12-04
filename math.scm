@@ -379,9 +379,6 @@
 
 ;; Round X to the [precision given by P](#precision).
 ;;
-;; **Note:** Here, P defaults to `"+0"`, unlike other functions accepting
-;; precision values.
-;;
 ;; MODE is one of the following:
 ;;  - `nil` ⇒ round to the nearest integer, ties to even
 ;;  - `"+"` ⇒ round up (ceiling)
@@ -398,7 +395,7 @@
 ;;
 (define (round x ?p ?mode)
   &public
-  (d-round x (or p 0) (xlat-mode mode)))
+  (d-round x p (xlat-mode mode)))
 
 
 ;; Return 1 if X > Y, nil otherwise.
