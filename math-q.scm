@@ -28,11 +28,14 @@
 
 (expect -1 (0- 1))
 (expect 1 (0- -1))
+(expect -1+i (0- 1-i))
+(expect -1e-4-2e4i (0- 1e-4+2e+4i))
 
 ;; abs
 
 (expect 1.0 (abs -1.0))
 (expect 1.0 (abs 1.0))
+(expect 14.142 (abs 14+2i 5))
 
 
 ;;--------------------------------
@@ -127,6 +130,9 @@
 (expect 7 (- 5 -2))
 (expect 3.01 (- 5.01 2))
 (expect -1+2i (- 1+3i 2+1i))
+
+(expect -5 (- 5))
+(expect 5-i (- -5+i))
 
 ;; *
 

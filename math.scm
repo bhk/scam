@@ -263,11 +263,29 @@
       (op "+" x y)))
 
 
-;; Return X - Y.
+;; Negate a number.  This function assumes that X is a valid number; it does
+;; not validate or canonicalize X.
 ;;
-(define `(- x y)
+(define (0- x)
   &public
-  (op "-" x y))
+  (if (not (filter "%i" x))
+      (subst "--" nil (.. "-" x))
+      (subst "+-" nil
+             "-" "--" "+" "-" "--" "+"
+             "E" "e" "e-" "e" "e+" "e-"
+             (.. "+" x))))
+
+
+;; Return X - Y, or -X if only one parameter is given.
+;;
+;; The `(- X)` form does not validate or canonicalized the number; it
+;; simply swaps signs.
+;;
+(define `(- x ?y)
+  &public
+  (if y
+      (op "-" x y)
+      (0- x)))
 
 
 ;; Return the product of all arguments.
@@ -449,20 +467,20 @@
   (addv (sum-flatten args)))
 
 
-;; Negate a number.  This function assumes that X is a valid number; it does
-;; not validate or canonicalize X.
+;; Absolute value of a number.
 ;;
-(define `(0- x)
-  &public
-  (subst "--" "" (.. "-" x)))
-
-
-;; Absolute value of a number.  This function assumes that X is a valid
-;; number; it does not validate or canonicalize X.
+;; The [precision parameter, P,](#precision) is relevant only when X is a
+;; complex number.  In this case, the magnitude of the number is returned,
+;; which involves an approximation.
 ;;
-(define `(abs x)
+;; When X is not complex, this function does not validate X or canonicalize
+;; the result.
+;;
+(define (abs x ?p)
   &public
-  (patsubst "-%" "%" x))
+  (if (filter "%i" x)
+      (fp2d (cf-mag (d2c x) (pod.from-prec p)))
+      (patsubst "-%" "%" x)))
 
 
 ;; Return the larger of X or Y.

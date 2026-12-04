@@ -10,6 +10,7 @@
 ;; Parse complex number to "C" format
 
 (define `FP2 "01 + 011")
+(define `FP0.5 "0 + 011111")
 
 (define `(f=0? f) (filter "%0" (fp.msd f)))
 
@@ -190,6 +191,7 @@
 (define (c-ln x pod)
   (cx-ln (c.a x) (c.b x) pod))
 
+;; Float -> Complex
 (define (fc-ln fx pod)
   (cx-ln fx FP0 pod))
 
@@ -269,3 +271,11 @@
 
 (define (c-cos x pod)
   (cx-cos (c.a x) (c.b x) pod))
+
+
+;; Complex -> Float
+(define (cf-mag x pod)
+  &public
+  (f^ (f+ (f-sq (c.a x))
+          (f-sq (c.b x)))
+      FP0.5 pod))
