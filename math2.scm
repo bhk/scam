@@ -40,7 +40,7 @@
 
 
 (define `(place-zeros pod)
-  (u-zeros (0- pod)))
+  (u-zeros (u0- pod)))
 
 
 ;; Conver POD to count of digits after the decimal place, assuming
@@ -345,7 +345,7 @@
   (define `pip
     (u-
      ;; right of decimal in pi*n
-     (u+ (or (pod.place pod) (0- (d2u pod)))
+     (u+ (or (pod.place pod) (u0- (d2u pod)))
          extra)
      ;; left of decimal in pi*n
      (fp.xpo x)))
@@ -401,13 +401,13 @@
     (foreach (place (or (pod.place pod)
                         (if is-sin
                             (u- (fp.xpo x) (d2u pod))
-                            (0- (d2u pod)))))
+                            (u0- (d2u pod)))))
       (u- (count-u-digits place) place)))
 
   ;; second term is smaller than rounding position!
   (define `infinitesimal
     (u< (fp.xpo x) (or (pod.place pod)
-                       (0- (d2u pod)))))
+                       (u0- (d2u pod)))))
 
   (cond
    ((not (and x pod))
@@ -445,7 +445,7 @@
         (define `sp-pod (or (pod.place pod)
                             (if (filter (if is-sin "0 2" "1 3") m)
                                 pod                  ;; need digits
-                                (0- (d2u pod)))))    ;; use place
+                                (u0- (d2u pod)))))    ;; use place
         (foreach (_xr (f2w (f-sub-pi x (f* n FP0.5) sp-pod -U2)))
           (define `xr (w2f _xr))
           ;; 0: xr ≅ x:       sin/cos x = sin/cos(x)       = sin/cos(xr)
@@ -758,7 +758,7 @@
     (if (pod.place pod)
         ;; POD = place: U value (negative => left of decimal)
         (adjust-digit-count
-         (adjust-digit-count (._. "0 0" (place-zeros pod)) (0- a-place))
+         (adjust-digit-count (._. "0 0" (place-zeros pod)) (u0- a-place))
          b-place)
         ;; POD = decimal number of digits
         (._. "0 " (nzeros pod))))

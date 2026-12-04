@@ -263,11 +263,9 @@
       (op "+" x y)))
 
 
-;; Negate a number.  This function assumes that X is a valid number; it does
-;; not validate or canonicalize X.
+;; Negate a number without validation or canonicalization.
 ;;
 (define (0- x)
-  &public
   (if (not (filter "%i" x))
       (subst "--" nil (.. "-" x))
       (subst "+-" nil
@@ -278,8 +276,7 @@
 
 ;; Return X - Y, or -X if only one parameter is given.
 ;;
-;; The `(- X)` form does not validate or canonicalized the number; it
-;; simply swaps signs.
+;; The `(- X)` form does not validate X or canonicalize the result.
 ;;
 (define `(- x ?y)
   &public

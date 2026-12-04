@@ -55,10 +55,10 @@
 (expect nil (u<0? 1))
 (assert (u<0? -01))
 
-;; 0-
+;; u0-
 
-(expect -123 (0- 123))
-(expect 123 (0- -123))
+(expect -123 (u0- 123))
+(expect 123 (u0- -123))
 
 ;; uf-get-lz
 

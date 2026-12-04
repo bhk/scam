@@ -24,13 +24,6 @@
 (expect ROUND-AWAY (xlat-mode "<>"))
 (expect ROUND-NEAR (xlat-mode ""))
 
-;; 0-
-
-(expect -1 (0- 1))
-(expect 1 (0- -1))
-(expect -1+i (0- 1-i))
-(expect -1e-4-2e4i (0- 1e-4+2e+4i))
-
 ;; abs
 
 (expect 1.0 (abs -1.0))
@@ -133,6 +126,8 @@
 
 (expect -5 (- 5))
 (expect 5-i (- -5+i))
+(expect -1+i (- 1-i))
+(expect -1e-4-2e4i (- 1e-4+2e+4i))
 
 ;; *
 

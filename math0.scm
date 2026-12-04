@@ -87,8 +87,7 @@
   (filter "-% 0" u))
 
 
-;; This is exported later in math.scm
-(define `(0- x)
+(define `(u0- x)
   &public
   (subst "--" "" (.. "-" x)))
 
@@ -278,7 +277,7 @@
 
 (define `(u-sub-m a b)
   &public
-  (u+ a (0- b)))
+  (u+ a (u0- b)))
 
 
 (define (u- a b)
