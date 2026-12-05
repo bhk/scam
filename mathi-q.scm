@@ -1,5 +1,5 @@
 (require "core.scm")
-(require "math0.scm" &private)
+(require "mathi.scm" &private)
 
 ;;--------------------------------
 ;; Utilities

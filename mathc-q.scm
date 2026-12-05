@@ -1,6 +1,6 @@
 (require "core")
-(require "math0.scm")
-(require "math1.scm")
+(require "mathi.scm")
+(require "mathf.scm")
 (require "mathc.scm" &private)
 
 (define `here (print (current-file-line) ": here"))

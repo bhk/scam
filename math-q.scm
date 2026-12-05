@@ -1,7 +1,7 @@
 (require "core.scm")
-(require "math0.scm")
-(require "math1.scm")
-(require "math2.scm")
+(require "mathi.scm")
+(require "mathf.scm")
+(require "mathfx.scm")
 (require "mathc.scm")
 (require "math.scm" &private)
 

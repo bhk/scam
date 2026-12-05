@@ -1,9 +1,9 @@
 (require "core.scm")
-(require "math0.scm")
-(require "math1.scm")
-(require "math0-q.scm" &private)
-(require "math1-q.scm" &private)
-(require "math2.scm" &private)
+(require "mathi.scm")
+(require "mathf.scm")
+(require "mathi-q.scm" &private)
+(require "mathf-q.scm" &private)
+(require "mathfx.scm" &private)
 
 ;;----------------------------------------------------------------
 ;; Test utils

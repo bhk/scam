@@ -1,10 +1,10 @@
 ;;----------------------------------------------------------------
-;; math2 : Transcendental functions
+;; mathfx : Real-valued transcendental functions
 ;;----------------------------------------------------------------
 
 (require "core.scm")
-(require "math0.scm")
-(require "math1.scm")
+(require "mathi.scm")
+(require "mathf.scm")
 
 ;;----------------------------------------------------------------
 ;; Utilities (to reconcile with mcore.scm & math.scm)

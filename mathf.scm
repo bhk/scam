@@ -1,9 +1,9 @@
 ;;----------------------------------------------------------------
-;; math1: FP encoding and operations
+;; mathf: Floating point format and operations
 ;;----------------------------------------------------------------
 
 (require "core.scm")
-(require "math0.scm")
+(require "mathi.scm")
 
 
 ;; math.scm re-exports this

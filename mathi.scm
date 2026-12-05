@@ -1,5 +1,5 @@
 ;;----------------------------------------------------------------
-;; math0 : operations on U and UF values
+;; mathi : Integer arithmetic and unary encoding/decoding
 ;;----------------------------------------------------------------
 
 (require "core.scm")

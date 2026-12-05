@@ -1,5 +1,5 @@
 (require "core")
-(require "../math2.scm" &private)
+(require "../mathfx.scm" &private)
 (require "../math.scm")
 
 ;;----------------------------------------------------------------

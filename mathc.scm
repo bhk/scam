@@ -3,9 +3,9 @@
 ;;----------------------------------------------------------------
 
 (require "core")
-(require "math0.scm")
-(require "math1.scm")
-(require "math2.scm")
+(require "mathi.scm")
+(require "mathf.scm")
+(require "mathfx.scm")
 
 
 (define final-pod-ov nil)
