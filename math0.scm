@@ -72,24 +72,24 @@
   (filter-out "-0" (filter "-%" x)))
 
 
-(define `(i<0? u)
+(define `(i<0? i)
   &public
-  (findstring 1 (filter "-%" u)))
+  (filter "-01%" i))
 
 
-(define `(i>0? u)
+(define `(i>0? i)
   &public
-  (filter-out "-% 0" u))
+  (filter "01%" i))
 
 
-(define `(i<=0? u)
+(define `(i<=0? i)
   &public
-  (filter "-% 0" u))
+  (filter "-% 0" i))
 
 
-(define `(i0- x)
+(define `(i0- i)
   &public
-  (subst "--" "" (.. "-" x)))
+  (subst "--" "" (.. "-" i)))
 
 
 ;; Get leading zeros in UF value U.
@@ -312,7 +312,7 @@
   (word 1 (cmp-reduce (join (lzpad a b) (lzpad (neg-digits b) a)))))
 
 
-;; Compare A to B, two UI values.
+;; Compare A to B, two UI values (or UV integers).
 ;;
 ;;   If A>B, return "1..."  (word consisting of 1's)
 ;;   If A=B, return nil
@@ -1201,3 +1201,37 @@
                 0)
             (uf-div (.. "0" _a) (native-strip _b) num-digits mode))))
     (i-norm-uns (smash uresult)))))
+
+
+;; SKIP-START and SKIP-END are U digits giving the number of words
+;; to trim from the start and end of the list.
+;;
+(define (uv-trim skip-start skip-end lst)
+  (define `(u2d-digit d)
+    (words (subst 0 nil 1 "1 " d)))
+
+  (wordlist (u2d-digit (.. skip-start skip-end 1))
+            (words lst)
+            (._. (subst 0 nil 1 "1 " skip-end) lst)))
+
+
+;; MIN and MAX are UV numbers; MIN must be non-negative; MAX may have a
+;; leading `-`.
+;;
+(define (uv-range min max)
+  &public
+  (define `(uv/10 x)
+    (filter-out "%x" (.. x "x")))
+
+  (define `(x10 lst)
+    (foreach (n lst)
+      (.. n "0 " n "1 " n "2 " n "3 " n "4 "
+          n "5 "n "6 " n "7 " n "8 " n "9 ")))
+
+  (if (i< max min)
+      nil
+      (uv-trim (lastword min)
+               (subst (lastword max) "0" U9)
+               (.. (if (not (word 2 min))
+                       "0 1 2 3 4 5 6 7 8 9 ")
+                   (x10 (uv-range (or (uv/10 min) 01) (uv/10 max)))))))

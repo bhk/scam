@@ -19,7 +19,7 @@
                       (pod.from-prec p)
                       arg4))))
 
-(define `(_op2-macro name x y p is-cmp arg4)
+(define `(_op2-macro name x y arg3 arg4 ?is-raw)
   (declare (cx))
   (let ((zx (d2c x))
         (zy (d2c y)))
@@ -27,11 +27,15 @@
       (native-call (.. (native-name cx) name)
                    (c.a zx) (c.b zx)
                    (c.a zy) (c.b zy)
-                   (pod.from-prec p)
+                   arg3
                    arg4))
-    (if is-cmp z (c2d z))))
+    (if is-raw z (c2d z))))
 
-(define (_op2 name x y ?p ?arg4) (_op2-macro name x y p nil arg4))
+(define (_op2 name x y ?p ?arg4)
+  (_op2-macro name x y (pod.from-prec p) arg4))
+
+(define (_op2-raw name x y ?arg3)
+  (_op2-macro name x y arg3 nil 1))
 
 ;;----------------------------------------------------------------
 ;; Tests
@@ -139,7 +143,7 @@
 
 ;; c-cmp
 
-(define (_cmp x y) (_op2-macro "-cmp" x y nil 1 nil))
+(define (_cmp x y) (_op2-raw "-cmp" x y))
 (define (_> x y) (findstring 1 (_cmp x y)))
 (define (_= x y) (not (_cmp x y)))
 (define (_< x y) (if (findstring "~" (_cmp x y)) 1))
@@ -235,6 +239,18 @@
 (expect nil (_atan 1i))
 (expect 1.570796+0.549306i (_atan 2i -6))
 (expect 0.549306i (_atan 0.5i -6))
+
+;; cx-range
+
+(define (_range x y ?step)
+  (_op2-raw "-range" x y (or (d2u step) 01)))
+
+(expect "9 10 11" (_range 9 11))
+(expect "-2 -1 0 1 2" (_range -2 2))
+(expect "-1i 0 1i 2i 3i" (_range -1i 3i 1i))
+(expect "0 0.7+0.7i 1.4+1.4i" (_range 0 2+2i 0.7+0.7i))
+(expect 4i (_range 4i 4i))
+
 
 ;; TODO: Explosions
 

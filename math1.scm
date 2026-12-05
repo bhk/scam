@@ -364,7 +364,12 @@
 
 (define `(fp!=0? fx)
   &public
-  (findstring 1 (fp.uf fx)))
+  (filter "01%" (fp.msd fx)))
+
+
+(define `(fp=0? fx)
+  &public
+  (filter "0" (fp.msd fx)))
 
 
 (define `(f-abs fx)
@@ -708,7 +713,7 @@
   (findstring 1 (f-cmp fb fa)))
 
 
-;--------------------------------
+;;--------------------------------
 ;; f-fix
 ;;--------------------------------
 
@@ -737,3 +742,37 @@
         "N a N"))
 
   (subst " " nil "_" " " (extend-left chars min "_")))
+
+
+;;--------------------------------
+;; f-range, i-range
+;;--------------------------------
+
+
+;; Non-integer X or Y, or STEP != 1.
+;;
+(define (f-range x y ustep)
+  (let ((step (u2fp ustep))
+        (x x) (y y))
+    (let ((k (f/ (f- y x) step 0 ROUND-FLOOR))
+          (x x) (step step))
+      (u2d
+       (foreach (ndx (d2u (uv-range 0 (spread (fp.trunc-ui k)))))
+         (fp2u (f+ x (f* step (ui2fp ndx)))))))))
+
+
+(define (i-range x y step)
+  (define `neg-x (subst "- " nil (spread x)))
+  (define `neg-min-y (if (i<0? y) (subst "- " nil (spread y)) 01))
+  (define `pos-min-x (if (i<=0? x) 0 (spread x)))
+  (define `pos-y (spread y))
+
+  (if (filter 01 step)
+      (native-strip
+       (._.
+        ;; Negative range: X ... min(Y,-1)
+        (if (i<0? x) (addprefix "-" (reverse (uv-range neg-min-y neg-x))))
+        ;; Non-negative range: max(X,0) ... Y
+        (if (i<0? y) nil (uv-range pos-min-x pos-y))))
+      ;; step might be a float..
+      (f-range (ui2fp x) (ui2fp y) step)))

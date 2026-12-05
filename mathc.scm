@@ -1,44 +1,52 @@
+;;----------------------------------------------------------------
+;; mathc: Complex numbers
+;;----------------------------------------------------------------
+
 (require "core")
 (require "math0.scm")
 (require "math1.scm")
 (require "math2.scm")
 
+
 (define final-pod-ov nil)
 (define `(final-pod pod)
   (or final-pod-ov pod))
 
-;; Parse complex number to "C" format
 
-(define `FP2 "01 + 011")
-(define `FP4 "01 + 01111")
-(define `FP1/2 "0 + 011111")
-(define `FP1/4 "0 + 011 011111")
+(define `(f/N x y pod)
+  (f/ x y pod ROUND-NEAR))
 
-(define `(f=0? f) (filter "%0" (fp.msd f)))
-(define (d+ x y) (u2d (i+ (d2u x) (d2u y))))
-(define `(f/N x y pod) (f/ x y pod ROUND-NEAR))
-(define (i-max x y)  (if (i< x y) y x))
-(define `(di+ x y) (u2d (i+ (d2u x) (d2u y))))
-(define `(fp=0? x) (not (fp!=0? x)))
+
+(define (i-max x y)
+  (if (i< x y) y x))
+
+
+(define `(f-both-zero? a b)
+  (not (filter "01%" (._. (fp.msd a) (fp.msd b)))))
+
+
+;; TODO: avoid intermediate value explosions
 (define `(f+~ x y pod) (f+ x y))
-(define `(f> x y) (f< y x))
-(define `(f-both-zero? a b) (not (or (fp!=0? a) (fp!=0? b))))
+
+
+(define `(di+ x y)
+  (u2d (i+ (d2u x) (d2u y))))
 
 
 (define (pod+ pod n)
   (if (pod.place pod)
       (i- pod (d2u n))
-      (d+ pod n)))
+      (di+ pod n)))
+
 
 ;;----------------------------------------------------------------
 ;; "C" encoding
 ;;----------------------------------------------------------------
-;;
-;; C = [B.xpo B.sign B.u A.xpo A.sign ...A.uf]
-;;
 
 
 ;; Construct a new C number representing A+Bi.  A, B are FP-encoded numbers.
+;;
+;;    C = [B.xpo B.sign B.u A.xpo A.sign ...A.uf]
 ;;
 (define (c.ctor a b)
   ;; Crafted version of the following; evaluates each arg once.
@@ -70,6 +78,11 @@
 (define `(c.non-zero? c)
   (or (c.has-real? c) (c.has-imag? c)))
 
+
+(define `FP2 "01 + 011")
+(define `FP4 "01 + 01111")
+(define `FP1/2 "0 + 011111")
+(define `FP1/4 "0 + 011 011111")
 (define `C0 (c.ctor-real FP0))
 (define `C1 (c.ctor-real FP1))
 (define `C2 (c.ctor-real FP2))
@@ -124,18 +137,22 @@
 (define (c2d text) &public (u2d (c2u text)))
 
 
+;; Dispatch to (cx<NAME> X-REAL X-IMAG Y-REAL Y-IMAG ...)
+;;
+(define (cx2 name x y ?opt1 ?opt2)
+  &public
+  (native-call name (c.a x) (c.b x) (c.a y) (c.b y) opt1 opt2))
+
+
 (define (cx-round a b pod mode)
   (if (or (pod.place pod)
-          (f=0? b)
-          (f=0? a))
+          (fp=0? b)
+          (fp=0? a))
       (c.new (f-round a pod mode) (f-round b pod mode))
       (cx-round a b
                 (i- (if (i< (fp.xpo a) (fp.xpo b)) (fp.xpo b) (fp.xpo a))
                     (d2u pod))
                 mode)))
-
-(define `(cx-round-near a b pod)
-  (cx-round a b pod ROUND-NEAR))
 
 (define (c-round x pod mode)
   (cx-round (c.a x) (c.b x) pod mode))
@@ -151,8 +168,8 @@
 (define (cx- xa xb ya yb)
   (c.new (f- xa ya) (f- xb yb)))
 
-(define (c- x y)
-  (cx- (c.a x) (c.b x) (c.a y) (c.b y)))
+(define `(c- x y)
+  (cx2 (native-name cx-) x y))
 
 
 (define (cx* xa xb ya yb)
@@ -165,9 +182,10 @@
 
 (define (cx*~ xa xb ya yb pod)
    (foreach (p++ (pod+1 pod))
-     (cx-round-near (f- (f*~ xa ya p++) (f*~ xb yb p++))
-                    (f+ (f*~ xa yb p++) (f*~ xb ya p++))
-                    pod)))
+     (cx-round (f- (f*~ xa ya p++) (f*~ xb yb p++))
+               (f+ (f*~ xa yb p++) (f*~ xb ya p++))
+               pod
+               ROUND-NEAR)))
 
 
 (define (cx/ xa xb ya yb pod mode)
@@ -176,7 +194,7 @@
     (let ((d (f+ (f-sq ya) (f-sq yb)))
           (a (f+ (f*~ xa ya p++) (f*~ xb yb p++)))
           (b (f- (f*~ xb ya p++) (f*~ xa yb p++)))
-          (p++ p++) (pod pod))
+          (p++ p++) (pod pod) (mode mode))
       (cx-round (f/ a d p++ mode)
                 (f/ b d p++ mode)
                 pod
@@ -192,8 +210,10 @@
 
 
 (define (cx-mod xa xb ya yb)
-  (let ((q (cx/ xa xb ya yb 0 ROUND-FLOOR)))
-    (let ((m (cx* (c.a q) (c.b q) ya yb)))
+  (let ((q (cx/ xa xb ya yb 0 ROUND-FLOOR))
+        (xa xa) (xb xb) (ya ya) (yb yb))
+    (let ((m (cx* (c.a q) (c.b q) ya yb))
+          (xa xa) (xb xb))
       (cx- xa xb (c.a m) (c.b m)))))
 
 
@@ -222,7 +242,8 @@
   (define `pod++ (pod+1 pod))
   (let ((ea (f-exp a pod++))
         (cb (f-cos b pod++))
-        (sb (f-sin b pod++)))
+        (sb (f-sin b pod++))
+        (pod pod))
     (cx*~ ea FP0 cb sb pod)))
 
 
@@ -253,7 +274,8 @@
       (cond ((not x=0?) C1)
             ((not y=0?) C0))
       ;; x != 0
-      (let ((lnx (cx-ln xa xb pod-int)))
+      (let ((lnx (cx-ln xa xb pod-int))
+            (ya ya) (yb yb) (pod-int pod-int) (pod pod))
         (c-exp (cx*~ ya yb (c.a lnx) (c.b lnx) pod-int) pod))))
 
 
@@ -321,8 +343,8 @@
       (f-ln (f/N (f+~ x y podi) y podi) pod)))
 
    ((f< (f-abs x) (f-abs y))
-    ;; |a/b| < 1
-    (if (f> (f- (fp.xpo y) (fp.xpo x)) pod)
+    ;; |x/y| < 1
+    (if (f< pod (f- (fp.xpo y) (fp.xpo x)))
         ;; very tiny |a/b| < 10^-N   =>  log(1+x) ~= x
         (f/N x y pod)
         ;; `+` will expand number of digits, to xt most ~ 2·POD
@@ -346,10 +368,11 @@
   (define `b² (f-sq b))
   (define `pod++ (pod+1 pod))
   (foreach (pod++ (pod+1 pod))
-    (cx-round-near
+    (cx-round
      (f* (f-atan2 (f* a FP2) (f- (f- FP1 a²) b²) pod++) FP1/2)
      (f* (f-ln2 (f* b FP4) (f+~ a² (f-sq (f- b FP1)) pod++) pod) FP1/4)
-     pod)))
+     pod
+     ROUND-NEAR)))
 
 
 (define (c-atan x pod)
@@ -362,3 +385,17 @@
     (if (f-both-zero? xa xb)
         (f/N (f-pi pod++) FP4 pod)
         (c-atan (cx/ ya yb xa xb pod++ ROUND-NEAR) pod))))
+
+
+(define (cx-range xa xb ya yb ustep)
+  (let ((step (u2c ustep))
+        (xa xa) (xb xb) (ya ya) (yb yb))
+    ;; use real component of (x // step) as K (number of elements - 1)
+    (let ((k (c.a (c/ (cx- ya yb xa xb) step 0 ROUND-FLOOR)))
+          (x (c.ctor xa xb))
+          (step-a (c.a step))
+          (step-b (c.b step)))
+      (u2d
+       (foreach (ndx (d2u (uv-range 0 (spread (fp.trunc-ui k)))))
+         (c2u (c+ x (cx* step-a step-b
+                         (ui2fp ndx) FP0))))))))

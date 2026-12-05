@@ -5,8 +5,6 @@
 (require "mathc.scm")
 (require "math.scm" &private)
 
-(define (U n) (d2u n))
-(define (UV n) (u2uv (U n)))
 (define (C text) (u2c (d2u text)))
 (define `NaN "NaN")
 
@@ -96,9 +94,9 @@
    ;; used by vecop
    "c+" "c*"
    ;; used by o1
-   "fc-ln" (vec* "f c" "-round -ln -exp -sin -cos -atan")
+   (vec* "f c" "-round -ln -exp -sin -cos -atan -ln")
    ;; used by o2
-   "fc^" (vec* "i f cx" "+ - * ^ *~ / -cmp -mod -log -atan2")))
+   "fc^" (vec* "i f cx" "+ - * ^ *~ / -cmp -mod -log -atan2 -range")))
 
 (foreach (suffix computed)
   (declare (X))
@@ -213,6 +211,18 @@
 (expect 1 (cmp 1+i 1))
 (expect "~" (cmp 1-i 1))
 (expect nil (cmp 1+2i 1+2i))
+
+;; range
+
+(expect "9 10 11" (range 9 11))
+(expect "-2 -1 0 1" (range -2 1))
+(expect "9 10 11" (range 9 11 1))
+(expect "11 10 9" (range 11 9 -1))
+(expect [1 1.4 1.8] (range 1 2 0.4))
+(expect [99 99.5 100] (range 99 1e2 0.5))
+(expect nil (range "NaN" 100))
+(expect nil (range nil 100))
+(expect nil (range 1 2 "1i"))
 
 ;;--------------------------------
 ;; relational operators, min, max
@@ -339,44 +349,6 @@
 (expect [0 0 0 0] (frexp10 0.00e10))
 (expect [0.1 1013 0 0] (frexp10 1.00e1012))
 (expect [0.1 1 -0.123 -1] (frexp10 1-1.23e-2i))
-
-
-;;--------------------------------
-;; range
-;;--------------------------------
-
-;; uv-trim
-
-(expect (uv-trim "0" "0" "1 2 3") "1 2 3")
-(expect (uv-trim "01" "0" "1 2 3") "2 3")
-(expect (uv-trim "01" "01" "1 2 3") "2")
-(expect (uv-trim "011" "01" "1 2 3") "")
-
-;; uv-range
-
-(expect "1 2 3" (strip (uv-range (UV 1) (UV 3))))
-(expect "0 1 2 3" (strip (uv-range (UV 0) (UV 3))))
-(expect "8 9 10" (strip (uv-range (UV 8) (UV 10))))
-
-;; range
-
-(expect "1 2 3" (range 1 3))
-(expect "0 1 2 3" (range 0 3))
-(expect "0 1 2 3" (range -0 3))
-(expect "-2 -1 0 1" (range -2 1))
-(expect "-2 -1 0" (range -2 0))
-(expect "-2 -1 0" (range -2 -0))
-(expect "0" (range 0 0))
-(expect "0" (range -0 -0))
-(expect "0" (range -0 0))
-(expect "0" (range 0 -0))
-(expect "8 9 10" (range 8 10))
-(expect "98 99 100" (range 98 100))
-(expect nil (range "NaN" 100))
-(expect nil (range nil 100))
-(expect nil (range 1.0 2.0))  ;; not yet supported
-(expect nil (range 1 1e2))    ;; not yet supported
-
 
 ;;--------------------------------
 ;; format-fixed

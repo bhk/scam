@@ -51,9 +51,8 @@
 
 (expect nil (i<0? 0))
 (expect nil (i<0? -0))
-(expect 1 (i<0? -1))
-(expect nil (i<0? 1))
-(assert (i<0? -01))
+(expect -01 (i<0? -01))
+(expect nil (i<0? 01))
 
 ;; i0-
 
@@ -458,3 +457,18 @@
 (expect (UV 10) (uf-div (UV 19) (UV 2) 1 ROUND-NEAR))       ;; 9.5 --> 10
 (expect (UV 06) (uf-div (UV 12) (UV 2) 1 ROUND-AWAY))
 (expect (UV 07) (uf-div (UV 1201) (UV 2) 1 ROUND-AWAY))
+
+;; uv-trim
+
+(expect (uv-trim "0" "0" "1 2 3") "1 2 3")
+(expect (uv-trim "01" "0" "1 2 3") "2 3")
+(expect (uv-trim "01" "01" "1 2 3") "2")
+(expect (uv-trim "011" "01" "1 2 3") "")
+
+;; uv-range
+
+(expect "" (strip (uv-range (UV 1) (UV 0))))
+(expect "" (strip (uv-range (UV 1) (UV -1))))
+(expect "1 2 3" (strip (uv-range (UV 1) (UV 3))))
+(expect "0 1 2 3" (strip (uv-range (UV 0) (UV 3))))
+(expect "8 9 10" (strip (uv-range (UV 8) (UV 10))))

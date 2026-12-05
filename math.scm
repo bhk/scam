@@ -159,22 +159,18 @@
 ;;
 ;; NAME = suffix for constructing `uNAME` and `fNAME` functions
 ;; X, Y = decimal numbers
-;; POD = (pod.from-prec ...) output, or nil (for exact functions)
-;; IS-CMP => pass nil values to f<NAME>, do not call convert result to decimal.
+;; ARG3, ARG4 = arguments to follow X and Y
+;; RAW-OUT => do not convert results from expected numeric encoding
 ;;
-(define `(o2-macro name x y pod is-cmp ?arg4)
+(define `(o2-macro name x y arg3 arg4 ?raw-out)
   (define `(ifn x y)
-    (native-call (iop-fn name) x y pod arg4))
+    (native-call (iop-fn name) x y arg3 arg4))
   (define `(ffn x y)
-    (native-call (fop-fn name) (u2fp x) (u2fp y) pod arg4))
+    (native-call (fop-fn name) (u2fp x) (u2fp y) arg3 arg4))
   (define `(fcfn x y)
-    (native-call (fcop-fn name) (u2fp x) (u2fp y) pod arg4))
+    (native-call (fcop-fn name) (u2fp x) (u2fp y) arg3 arg4))
   (define `(cfn x y)
-    (let ((cx (u2c x))
-          (cy (u2c y))
-          (name name) (pod pod) (arg4 arg4))
-      (native-call (cxop-fn name)
-                   (c.a cx) (c.b cx) (c.a cy) (c.b cy) pod arg4)))
+    (cx2 (cxop-fn name) (u2c x) (u2c y) arg3 arg4))
 
   (define `uresult
    (foreach (pair (d2u (subst " " "?" (.. x ":" y))))
@@ -188,32 +184,37 @@
          (ifn x y)
          ;; not simple unsigned integers
          (if (findstring "i" pair)
-             (if is-cmp
+             (if raw-out
                  (cfn x y)
                  (c2u (cfn x y)))
-             (if is-cmp
+             (if raw-out
                  (ffn x y)
                  (or (fp2u (ffn x y))
                      (c2u (fcfn x y))))))))
 
-  (if is-cmp
+  (if raw-out
       uresult
       (u2d-NaN uresult)))
 
 
 ;; The compiler optimizes this function body for the non-cmp case.
-(define (o2 name x y ?pod ?arg4)
-  (o2-macro name x y pod nil arg4))
+(define (o2 name x y ?arg3 ?arg4)
+  (o2-macro name x y arg3 arg4))
 
 
-(define `(o2-cmp name x y)
-  (o2-macro name x y nil 1))
+(define (o2-raw name x y ?arg3)
+  (o2-macro name x y arg3 nil 1))
 
 
-(define (num-reduce v opfn parse)
+(define (num-reduce v opfn parse-fn)
+  (define `(parse n)
+    (if parse-fn
+        (native-call parse-fn n)
+        n))
+
   (if (word 2 v)
       (native-call opfn (parse (word 1 v))
-                   (num-reduce (rest v) opfn parse))
+                   (num-reduce (rest v) opfn parse-fn))
       (parse v)))
 
 
@@ -228,11 +229,11 @@
 
   (define `u-result
     (cond (is-valid-ints?
-           (num-reduce v (iop-fn name) (lambda (x) x)))
+           (num-reduce v (iop-fn name) nil))
           ((findstring "i" v)
-           (c2u (num-reduce v (cop-fn name) u2c)))
+           (c2u (num-reduce v (cop-fn name) (native-name u2c))))
           (else
-           (fp2u (num-reduce v (fop-fn name) u2fp)))))
+           (fp2u (num-reduce v (fop-fn name) (native-name u2fp))))))
 
   (if (word 1 v)
       (u2d-NaN u-result)
@@ -256,7 +257,7 @@
 
 
 (define (cmp x y)
-  (o2-cmp "-cmp" x y))
+  (o2-raw "-cmp" x y))
 
 
 ;;--------------------------------
@@ -379,6 +380,15 @@
 (define (atan2 y x ?p)
   &public
   (o2 "-atan2" y x (pod.from-prec p)))
+
+
+;; Return a vector of numbers between X and Y, inclusive, starting at X.
+;;
+;; STEP = difference between successive elements, defaults to 1.
+;;
+(define (range x y ?step)
+  &public
+  (o2-raw "-range" x y (if step (d2u step) 01)))
 
 
 ;; Equivalent to (round x 0 "-").
@@ -566,88 +576,11 @@
 
 
 ;;--------------------------------
-;; range
-;;--------------------------------
-
-
-;; SKIP-START and SKIP-END are U digits giving the number of words
-;; to trim from the start and end of the list.
-;;
-(define (uv-trim skip-start skip-end lst)
-  (define `(u2d-digit d)
-    (words (subst 0 nil 1 "1 " d)))
-
-  (wordlist (u2d-digit (.. skip-start skip-end 1))
-            (words lst)
-            (._. (subst 0 nil 1 "1 " skip-end) lst)))
-
-
-;; MIN and MAX are unsigned UV numbers.
-;;
-(define (uv-range min max)
-  (define `(uv/10 x)
-    (filter-out "%x" (.. x "x")))
-
-  (define `(x10 lst)
-    (foreach (n lst)
-      (.. n "0 " n "1 " n "2 " n "3 " n "4 "
-          n "5 "n "6 " n "7 " n "8 " n "9 ")))
-
-  (if (i< max min)
-      nil
-      (uv-trim (lastword min)
-               (subst (lastword max) "0" U9)
-               (.. (if (not (word 2 min))
-                       "0 1 2 3 4 5 6 7 8 9 ")
-                   (x10 (uv-range (or (uv/10 min) 01) (uv/10 max)))))))
-
-
-;; UA, UB = absolute value of A and B (UV numbers)
-;; A<0, B<0 = truthy when A, B are negative
-;;
-(define (uv-sign-range ua ub a<0 b<0)
-  (..
-   ;; Negative range: A ... min(B,-1)
-   (if a<0 (.. (addprefix "-" (reverse (uv-range (if b<0 ub 1) ua))) " "))
-   ;; Non-negative range: max(A,0) ... B
-   (if b<0 nil (uv-range (if a<0 0 ua) ub))))
-
-
-(define `(f-range a b)
-  nil)
-
-
-(define (raw-range a b)
-  ;; Return non-nil if either A or B are not simple integers: "-"? DIGIT+
-  (define `(non-integers? a b)
-    (subst 99 "x" "9-0" nil 9 nil 1 nil 0 nil (.. 9 a 9 b 9)))
-
-  ;; Remove sign and extraneous leading zeros.
-  (define `(i-prep u)
-    (or (native-strip
-         (subst "0" " 0" (filter "01%" (subst "-" nil "01" " 01" u))))
-        0))
-
-  (strip
-   (if (non-integers? a b)
-       (f-range (u2fp a) (u2fp b))
-       (uv-sign-range (i-prep a) (i-prep b) (i<0? a) (i<0? b)))))
-
-
-;; Return a vector of numbers ranging from X to Y.  X and Y must be integers
-;; in "simple" format (without a decimal point or E-notation).
-;;
-(define (range x y)
-  &public
-  (raw-range (d2u x) (d2u y)))
-
-
-;;--------------------------------
 ;; format-fixed
 ;;--------------------------------
 
 
-;; Convert X to a fixed-point representation.
+;; Convert X to a fixed-point representation.  X must be a real number.
 ;;
 ;; MIN-WIDTH = Minimum field width (nil => 0).  Padding with spaces on the
 ;;     left will be added as necessary.\

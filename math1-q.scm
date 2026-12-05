@@ -191,8 +191,7 @@
 ;; fp!=0?
 
 (expect nil (fp!=0? "0 + 0"))
-(assert (fp!=0? "0 - 0 01"))
-(assert (fp!=0? "0 + 0 0 0 011"))
+(expect 01 (fp!=0? "0 + 01"))
 
 ;; f-negate
 
@@ -416,10 +415,6 @@
 
 (expect 400 (fp2d (f-sq (FP 20))))
 
-;;--------------------------------
-;; f-fix
-;;--------------------------------
-
 ;; f-fix
 
 (define (ff xd wd pd)
@@ -452,3 +447,26 @@
 (expect (ff 1.23 5 nil)   "    1")
 ;; extraneous zeros
 (expect (ff "0001" nil nil)   "1")
+
+;; f-range, i-range
+
+(define (df-range x y ?step)
+  (f-range (FP x) (FP y) (or (d2u step) 01)))
+(define (di-range x y ?step)
+  (i-range (U x) (U y) (or (d2u step) 01)))
+
+(expect "9 10 11" (df-range 9 11))
+(expect "-1 0 1" (df-range -1 1))
+(expect "9 9.4 9.8 10.2 10.6 11" (df-range 9 11 0.4))
+(expect "9 9.7 10.4" (df-range 9 11 0.7))
+(expect "11 10.3 9.6" (df-range 11 9 -0.7))
+(expect 9 (df-range 9 9))
+(expect 9 (df-range 9 10 2))
+(expect nil (df-range 9 11 "1i"))
+
+(expect "0 1 2 3" (di-range 0 3))
+(expect "9 10 11" (di-range 9 11))
+(expect "-2 -1" (di-range -2 -1))
+(expect "-2 -1 0" (di-range -2 0))
+(expect "1 0.3 -0.4 -1.1 -1.8" (di-range 1 -2 -0.7))
+(expect nil (di-range 1 2 "1i"))
