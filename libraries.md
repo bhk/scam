@@ -7,13 +7,13 @@
 | [getopts](#getopts-command-line-options-parser) | [`getopts`](#getopts-argv-opts) |
 | [intrinsics](#intrinsics) | [`..`](#-values) [`._.`](#_-values) [`?`](#-fn-args) [`abspath`](#abspath-paths) [`addprefix`](#addprefix-prefix-list) [`addsuffix`](#addsuffix-suffix-list) [`append-for`](#append-for-target-vector-body) [`apply`](#apply-lambda-vec) [`at-exit`](#at-exit-func) [`basename`](#basename-paths) [`begin`](#begin-exprs) [`bundle`](#bundle-module-private) [`case`](#case-value-clauses) [`concat`](#concat-values) [`concat-for`](#concat-for-target-vector-delim-body) [`cond`](#cond-clauses) [`current-env`](#current-env) [`current-file`](#current-file) [`current-file-line`](#current-file-line) [`data`](#data-name-ctors) [`declare`](#declare-forms) [`define`](#define-forms) [`defmacro`](#defmacro-name-argname-body) [`demote`](#demote-value) [`dir`](#dir-paths) [`error`](#error-message) [`filter`](#filter-patterns-list) [`filter-out`](#filter-out-patterns-list) [`findstring`](#findstring-sub-str) [`first`](#first-vec) [`firstword`](#firstword-list) [`for`](#for-target-vector-body) [`foreach`](#foreach-target-list-delim-body) [`if`](#if-cond-then-expr-else-expr) [`join`](#join-list-a-list-b) [`lambda`](#lambda-params-body) [`lastword`](#lastword-list) [`let`](#let-bindings-body) [`let&`](#let-bindings-body) [`let-global`](#let-global-bindings-body) [`not`](#not-a) [`notdir`](#notdir-paths) [`nth`](#nth-index-vec) [`nth-rest`](#nth-rest-n-list) [`or`](#or-exprs) [`patsubst`](#patsubst-pat-repl-list) [`print`](#print-values) [`promote`](#promote-value) [`realpath`](#realpath-paths) [`require`](#require-module-private) [`rest`](#rest-vec) [`rrest`](#rrest-vec) [`set`](#set-name-value-retval) [`shell`](#shell-command) [`sort`](#sort-list) [`subst`](#subst-from-to-from-to-value) [`suffix`](#suffix-paths) [`when`](#when-cond-body) [`wildcard`](#wildcard-patterns) [`word`](#word-n-list) [`wordlist`](#wordlist-a-b-list) [`words`](#words-list) |
 | [io](#io-file-io-and-shell-interaction) | [`chmod-file`](#chmod-file-filename-mode) [`clean-path`](#clean-path-path) [`cp-file`](#cp-file-src-dst-make-dst-dir) [`cp-file-atomic`](#cp-file-atomic-src-dst-make-dst-dir) [`escape-path`](#escape-path-path) [`file-exists?`](#file-exists-filename) [`fprintf`](#fprintf-fd-format-values) [`get-tmp-dir`](#get-tmp-dir-tmpl) [`getline`](#getline-prompt) [`hash-file`](#hash-file-filename) [`hash-files`](#hash-files-filenames) [`hash-output`](#hash-output-cmd-fmt-args) [`io-sprintf`](#io-sprintf-fmt-args) [`io-vsprintf`](#io-vsprintf-fmt-args) [`mkdir-p`](#mkdir-p-dir) [`mv-file`](#mv-file-from-to) [`path-basename`](#path-basename-path) [`path-dir`](#path-dir-path) [`path-notdir`](#path-notdir-path) [`pipe`](#pipe-stdin-fmt-args) [`quote-sh-arg`](#quote-sh-arg-arg) [`quote-sh-file`](#quote-sh-file-filename) [`read-file`](#read-file-filename) [`read-lines`](#read-lines-filename-start-end) [`resolve-path`](#resolve-path-dir-path) [`save-blob`](#save-blob-dir-name-data) [`shell-lines`](#shell-lines-cmd-fmt-args) [`shellf`](#shellf-cmd-fmt-args) [`unescape-path`](#unescape-path-loc) [`vfprintf`](#vfprintf-fd-format-values) [`write`](#write-fd-data) [`write-file`](#write-file-filename-data) [`write-file-atomic`](#write-file-atomic-file-name-data) |
-| [math](#math-numeric-operations) | [`!=`](#-x-y) [`*`](#-x-y) [`*~`](#-x-y-p) [`+`](#-x-y) [`-`](#--x-y) [`/`](#-x-y-p) [`//`](#-x-y) [`0-`](#0--x) [`<`](#-x-y) [`<=`](#-x-y) [`=`](#-x-y) [`>`](#-x-y) [`>=`](#-x-y) [`^`](#-x-y) [`abs`](#abs-x) [`atan`](#atan-m-p) [`atan2`](#atan2-y-x-p) [`ceil`](#ceil-x) [`cos`](#cos-x-p) [`exp`](#exp-x-p) [`floor`](#floor-x) [`format-fixed`](#format-fixed-x-min-width-decimals) [`frexp10`](#frexp10-x) [`get-pi`](#get-pi-p) [`log`](#log-x-b-p) [`max`](#max-x-y) [`min`](#min-x-y) [`mod`](#mod-x-y) [`num-lex`](#num-lex-n) [`num-sort`](#num-sort-v) [`pow`](#pow-x-y-p) [`range`](#range-x-y) [`round`](#round-x-p-dir) [`sin`](#sin-x-p) [`sum`](#sum-args) [`trunc`](#trunc-x) |
+| [math](#math-numeric-operations) | [`!=`](#-x-y) [`*`](#-x-y-others) [`*~`](#-x-y-p) [`+`](#-x-y-others) [`-`](#--x-y) [`/`](#-x-y-p-mode) [`//`](#-x-y) [`<`](#-x-y) [`<=`](#-x-y) [`=`](#-x-y) [`>`](#-x-y) [`>=`](#-x-y) [`^`](#-x-y-p) [`abs`](#abs-x-p) [`atan`](#atan-m-p) [`atan2`](#atan2-y-x-p) [`ceil`](#ceil-x) [`cos`](#cos-x-p) [`exp`](#exp-x-p) [`floor`](#floor-x) [`frexp10`](#frexp10-x) [`get-pi`](#get-pi-p) [`ln`](#ln-x-p) [`log`](#log-x-b-p) [`max`](#max-x-y) [`min`](#min-x-y) [`mod`](#mod-x-y) [`num-lex`](#num-lex-n) [`num-sort`](#num-sort-v) [`range`](#range-x-y-step) [`round`](#round-x-p-mode) [`sin`](#sin-x-p) [`sum`](#sum-args) [`trunc`](#trunc-x) |
 | [memo](#memo-persistent-memoization) | [`memo-apply`](#memo-apply-fname-args) [`memo-blob-call`](#memo-blob-call-fname-args) [`memo-call`](#memo-call-fname-args) [`memo-chmod-file`](#memo-chmod-file-filename-mode) [`memo-drop`](#memo-drop) [`memo-hash-file`](#memo-hash-file-filename) [`memo-io`](#memo-io-fname-args) [`memo-on`](#memo-on-dbfile-expr) [`memo-read-file`](#memo-read-file-filename) [`memo-write-file`](#memo-write-file-filename-data) |
 | [native](#native) | [`name-apply`](#name-apply-func-name-argv) [`native-bound?`](#native-bound-var-name) [`native-call`](#native-call-fn-name-args) [`native-eval`](#native-eval-str) [`native-flavor`](#native-flavor-var-name) [`native-name`](#native-name-var) [`native-origin`](#native-origin-var-name) [`native-value`](#native-value-var-name) [`native-var`](#native-var-var-name) [`set-native`](#set-native-var-name-value-retval) [`set-native-fn`](#set-native-fn-func-name-value-retval) |
 | [peg](#peg-peg-parser-generator) | [`gen-lex`](#gen-lex-tokens) [`lex`](#lex-text-tokens) [`peg-*`](#peg--pf) [`peg-+`](#peg--pf) [`peg-?`](#peg--pf) [`peg-and`](#peg-and-pfs) [`peg-at`](#peg-at-pf) [`peg-c`](#peg-c-name-pf) [`peg-empty`](#peg-empty-caps) [`peg-not`](#peg-not-pf) [`peg-or`](#peg-or-pfs) [`peg-p`](#peg-p-in-out-caps) [`un-lex`](#un-lex-subj) |
 | [repl](#repl-interactive-mode-for-scam) | [`repl`](#repl-build-dir-prompts-libs) [`repl-ep`](#repl-ep-text-build-dir-is-quiet-libs) |
 | [string](#string-string-manipulation) | [`bytes-from-bytecodes`](#bytes-from-bytecodes-codes) [`gen-polysub`](#gen-polysub-froms-tos-input) [`string-from-bytecodes`](#string-from-bytecodes-codes) [`string-len`](#string-len-s) [`string-lower`](#string-lower-str) [`string-repeat`](#string-repeat-str-num) [`string-slice`](#string-slice-first-last-str) [`string-to-bytecodes`](#string-to-bytecodes-str) [`string-to-bytes`](#string-to-bytes-s) [`string-to-chars`](#string-to-chars-s) [`string-upper`](#string-upper-str) |
-| [trace](#trace-tracing-and-profiling) | [`trace`](#trace-specs) [`trace-expect`](#trace-expect-a-b) [`tracing`](#tracing-specs-expr) |
+| [trace](#trace-tracing-and-profiling) | [`trace`](#trace-specs) [`trace-expect`](#trace-expect-a-b) [`tracing`](#tracing-specs-expr) [`untrace`](#untrace-vars-retval) |
 | [utf8](#utf8-utf-8-coding) | [`utf8-decode`](#utf8-decode-bytes) [`utf8-encode`](#utf8-encode-codes) |
 
 
@@ -565,6 +565,11 @@ the return value is displayed.  For example, in the REPL:
     --> (f 1)
     <-- f: 2
     2
+
+`FN` may be a macro, in which case the function value of the macro will
+be invoked, which will change the order of evaluation and potentially
+change the number of times arguments are evaluated (to exactly once,
+versus zero or more in the case of a direct macro invocation).
 
 
 ##### `(abspath PATHS)`
@@ -1380,29 +1385,31 @@ On success, return nil.  On failure, return an error description.
 The `math` library implements operations on numbers.
 
 Arbitrary-precision arithmetic is supported.  There is no *a priori*
-limit imposed on the size of numbers.
+limit imposed on the size of numbers.  Complex numbers are supprted as
+"first-class" numbers -- there is not a separate set of complex-specific
+functions.
 
 ## Numbers
 
 Numbers are represented as strings of decimal digits, with an optional
-sign, decimal point, and E-notation suffix.  More precisely:
+sign, decimal point, E-notation suffix, and complex component.  More
+formally:
 
-    Number  := "-"? Integer ("." Integer)? Exp?
+    Number  := Float | Float "i" | Float PlusMin UFloat "i"
+    Float   := "-"? UFloat
+    UFloat  := Integer ("." Integer)? E?
     Integer := ( "0" | "1" | ... | "9" )+
-    Exp     := ("E" | "e") ("+" | "-" | "") Integer
+    E       := ("E" | "e") PlusMin? Integer
+    PlusMin := ("+" | "-")
 
 Strings not conforming to the above syntax are treated as non-number
-values.  Functions in this library typically return `"NaN"` when a
-numeric argument was given a non-number value, or when the results are
-otherwise undefined.  `"NaN:P"` may be returned when an invalid precision
-parameter is provided.
-
-Comparison operators treat non-number values as less than all numeric
-values, but equivalent to all other non-number values.
+values.  Functions in this library generally return `"NaN"` when numeric
+arguments are supplied non-number values, or when the results are
+otherwise undefined.
 
 ## Precision
 
-For many operators -- such as `+`, `-`, `*`, `//`, `mod`, and `^` -- the
+For many operators -- such as `+`, `-`, `*`, `//`, and `mod` -- the
 result is always numerically exact.  Some functions -- like `/`, `log`,
 `sin`, etc. -- yield an approximation with a limited number of digits.
 These functions accept an optional argument for specifying precision;
@@ -1411,26 +1418,36 @@ than 64-bit IEEE-754 binary floating point).
 
 Precision can be specified in two ways: significant digits, or place.
 
-1. A positive decimal integer specifies a number of significant digits in the
-   result.
+1. A positive decimal integer specifies a number of significant digits in
+   the result.
 
-2. An integer N preceded by a `+` or `-` character specifies the *place*
-   (relative to the decimal point) of the least significant digit as the
-   place with with value of 10^N.  (Note that SCAM numeric literals may
-   not begin with "+", so places beginning with "+" must be quoted.)
+2. A non-positive integer, or a non-negative integer preceded by a `+`
+   character specifies the *place* (relative to the decimal point) of the
+   least significant digit as the place with with value of 10^N.  (Note
+   that SCAM numeric literals may not begin with "+", so places beginning
+   with "+" must be quoted.)
 
-The functions `round` and `/` guarantee rounding to the *nearest* unit in
-the least significant digit, but more generally the guarantee is within
-one unit of the least significant digit.
+The functions `round`, `/`, and `get-pi` guarantee rounding to the
+*nearest* unit in the least significant digit, but more generally the
+guarantee is within one unit of the least significant digit.
 
 Examples:
 
     (/ 200 3 5)    ->  66.667        5 significant digits
     (/ 200 3 -1)   ->  66.7          10⁻¹ is least significant place
-    (/ 200 3 "+0") ->  67            10⁰ is least significant place
+    (/ 200 3 0)    ->  67            10⁰ is least significant place
     (/ 200 3 "+1") ->  70
     (/ 200 3 "+2") -> 100            rounding to nearest 10²
     (/ 200 3 "+3") ->   0            rounding to nearest 10³
+
+## Comparisons
+
+Operators that perform comparisons or rely on then -- `<`, `=`, `min`,
+`max`, and others -- treat non-numeric values are less then all numeric
+values, but equivalent to all other non-number values.
+
+Complex numbers are ordered "lexicographically": first the real
+components are compared, and if equal the imaginary parts are compared.
 
 ## Exports
 
@@ -1439,9 +1456,9 @@ Examples:
 Return 1 if X != Y, nil otherwise.
 
 
-##### `(* X Y)`
+##### `(* X Y ...OTHERS)`
 
-Return X * Y.
+Return the product of all arguments.
 
 
 ##### `(*~ X Y ?P)`
@@ -1450,31 +1467,29 @@ Compute X*Y to the [precision specified by P](#precision).  The result
 will be within one unit of the least significant digit.
 
 
-##### `(+ X Y)`
+##### `(+ X Y ...OTHERS)`
 
-Return X + Y.
-
-
-##### `(- X Y)`
-
-Return X - Y.
+Return the sum of all arguments.
 
 
-##### `(/ X Y ?P)`
+##### `(- X ?Y)`
+
+Return X - Y, or -X if only one parameter is given.
+
+The `(- X)` form does not validate X or canonicalize the result.
+
+
+##### `(/ X Y ?P ?MODE)`
 
 Return X / Y to the [precision specified by P](#precision).  The answer
 will be rounded to the *nearest* unit in the least significant digit.
+
+MODE gives the rounding mode, as documented for `round`.
 
 
 ##### `(// X Y)`
 
 Return floor(X / Y): the largest integer less than or equal to X/Y.
-
-
-##### `(0- X)`
-
-Negate a number.  This function assumes that X is a valid number; it does
-not validate or canonicalize X.
 
 
 ##### `(< X Y)`
@@ -1502,16 +1517,21 @@ Return 1 if X > Y, nil otherwise.
 Return 1 if X >= Y, nil otherwise.
 
 
-##### `(^ X Y)`
+##### `(^ X Y ?P)`
 
-Raise X to the power of Y.  Y must be an non-negative integer in "simple"
-format (without a decimal point or E-notation).
+Compute xʸ to the [precision given by P](#precision).
 
 
-##### `(abs X)`
+##### `(abs X ?P)`
 
-Absolute value of a number.  This function assumes that X is a valid
-number; it does not validate or canonicalize X.
+Absolute value of a number.
+
+The [precision parameter, P,](#precision) is relevant only when X is a
+complex number.  In this case, the magnitude of the number is returned,
+which involves an approximation.
+
+When X is not complex, this function does not validate X or canonicalize
+the result.
 
 
 ##### `(atan M ?P)`
@@ -1534,7 +1554,7 @@ The [precision is given by P](#precision).
 
 ##### `(ceil X)`
 
-Return the smallest integer greater than or equal to X.
+Equivalent to (round x 0 "+").
 
 
 ##### `(cos X ?P)`
@@ -1549,26 +1569,19 @@ Calculate eˣ to the [precision given by P](#precision).
 
 ##### `(floor X)`
 
-Return the greatest integer less than or equal to X.
-
-
-##### `(format-fixed X ?MIN-WIDTH ?DECIMALS)`
-
-Convert X to a fixed-point representation.
-
-MIN-WIDTH = if non-nil, minimum field width.  Padding with spaces on the
-   left will be added as necessary.\
-DECIMALS = if non-nil, number of digits to the right of the decimal.
+Equivalent to (round x 0 "-").
 
 
 ##### `(frexp10 X)`
 
 Return the fraction and exponent portions of X.
 
-Result = [M E] where X = M * 10ᴱ and E is an integer.
- - When X ≠ 0, 0.1 ≤ abs(M) < 1.
- - When X = 0, Result is [0 0].
- - When X is not a number, Result is nil.
+Result = [Ma Ea Mb Eb] where:
+   X = a + bi = Ma·10ᴱᵃ + Mb·10ᴱᵇ·i
+   Ea, Eb ∈ Integers;  Ma, Mb < 1
+
+When a/b = 0, [Ma Ea]/[Mb Eb] = [0 0].
+When X is not a number, Result is nil.
 
 
 ##### `(get-pi ?P)`
@@ -1576,14 +1589,16 @@ Result = [M E] where X = M * 10ᴱ and E is an integer.
 Compute π to the [precision given by P](#precision).
 
 
+##### `(ln X ?P)`
+
+Calculate the natural logarithm of X to the [precision given by
+P](#precision).
+
+
 ##### `(log X ?B ?P)`
 
-Calculate the logarithm of X to the [precision given by P](#precision).
-
-B, if given, is the base; if nil, the natural logarithm of X will be
-returned.
-
-X and B must be be greater than 0.
+Calculate the logarithm of X with respect to B, to the [precision given
+by P](#precision).
 
 
 ##### `(max X Y)`
@@ -1614,7 +1629,13 @@ Y)`, then:
 
 This can be used with `sort-by` to obtain numeric sort order.  E.g.:
 
-    (sort-by (lambda (i) (num-lex (nth 2 i))) ...)
+   (sort-by num-lex list)
+
+sorts numbers by their numeric value.  And:
+
+   (sort-by (lambda ([a b c]) (num-lex c)) dict)
+
+sorts vectors by the numeric value of the third element of each vector.
 
 
 ##### `(num-sort V)`
@@ -1625,30 +1646,30 @@ first element of each, or a dictionary to be sorted by the numeric value
 of each key.
 
 
-##### `(pow X Y ?P)`
+##### `(range X Y ?STEP)`
 
-Compute xʸ to the [precision given by P](#precision).
+Return a vector of numbers between X and Y, inclusive, starting at X.
 
-X must be non-negative.
-
-
-##### `(range X Y)`
-
-Return a vector of numbers ranging from X to Y.  X and Y must be integers
-in "simple" format (without a decimal point or E-notation).
+STEP = difference between successive elements, defaults to 1.
 
 
-##### `(round X ?P ?DIR)`
+##### `(round X ?P ?MODE)`
 
 Round X to the [precision given by P](#precision).
 
-**Note:** P defaults to `"+0"`, unlike other functions accepting
-precision values.
-
-DIR is one of the following:
+MODE is one of the following:
+ - `nil` ⇒ round to the nearest integer, ties to even
  - `"+"` ⇒ round up (ceiling)
  - `"-"` ⇒ round down (floor)
  - `"|"` ⇒ round towards zero (truncate)
+ - `"<>"` ⇒ round away from zero
+
+For complex numbers, rounding is applied to the real and imaginary
+components.  When the precision is specified in terms of significant
+digits, the least significant digit position will be relative to the
+larger of the two components.  For example:
+
+    (round 123.456+1.23456i 3)  ->  123+i
 
 
 ##### `(sin X ?P)`
@@ -1664,7 +1685,7 @@ numbers, or a vector of vectors of numbers, and so on.
 
 ##### `(trunc X)`
 
-Return the integer portion of X (rounding towards zero).
+Equivalent to (round x 0 "|").
 
 
 # memo: Persistent Memoization
@@ -2265,6 +2286,12 @@ instrumented with mode `c`.
 See the [reference manual](reference.md#tracing-examples) for examples.
 
 
+##### `(untrace VARS RETVAL)`
+
+Remove instrumentation from functions listed in VARS.  For any functions
+currently instrumented for counting, report those counts and clear them.
+
+
 # utf8: UTF-8 Coding
 
 ## Exports
@@ -2297,3 +2324,4 @@ Example:
     [207 128 194 178]
     > (string-from-bytecodes [207 128 194 178])
     "π²"
+
